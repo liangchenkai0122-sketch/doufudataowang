@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>豆腐大逃亡 3D：50刀终极剑气版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #140e0a;
+      color: #fff8eb;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      touch-action: none;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 顶部 HUD */
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .panel {
+      background: rgba(28, 19, 13, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 224, 178, 0.28);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 600;
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .badge.rage {
+      background: linear-gradient(90deg, #dc2626, #ea580c);
+      color: #fff;
+      border-color: #fca5a5;
+    }
+    .hp-wrap {
+      width: 92px;
+      height: 11px;
+      background: rgba(12, 8, 5, 0.85);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 5px;
+    }
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #84cc16, #facc15);
+      transition: width 0.12s linear, background 0.2s ease;
+    }
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      color: #fde047;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #ea580c, #d97706);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.95); }
+    .btn.secondary {
+      background: rgba(74, 55, 40, 0.92);
+      border: 1px solid rgba(255, 224, 178, 0.28);
+    }
+    .btn.gold {
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #1c1208;
+      font-weight: 800;
+    }
+
+    /* 屏幕状态微光 */
+    .screen-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 12;
+    }
+    .screen-vignette.rage {
+      opacity: 1;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.03) 42%, rgba(220, 38, 38, 0.36) 100%);
+    }
+    .screen-vignette.slow {
+      opacity: 1;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.03) 45%, rgba(99, 102, 241, 0.28) 100%);
+    }
+
+    /* 触控摇杆与独立 CD 技能按钮 */
+    .touch-ui {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+    }
+    .joy-base {
+      position: absolute;
+      left: 22px;
+      bottom: 22px;
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background: rgba(255, 248, 235, 0.13);
+      border: 2px solid rgba(255, 248, 235, 0.36);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .joy-stick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 50%;
+      background: rgba(255, 248, 235, 0.8);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transform: translate(0px, 0px);
+    }
+    .skill-cluster {
+      position: absolute;
+      right: 22px;
+      bottom: 26px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .skill-btn {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f59e0b, #ea580c);
+      border: 3px solid rgba(255, 255, 255, 0.72);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45), 0 8px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+      overflow: hidden;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .skill-btn.extra {
+      width: 94px;
+      height: 94px;
+      background: linear-gradient(145deg, #0284c7, #4f46e5);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.5), 0 8px 20px rgba(0, 0, 0, 0.48);
+    }
+    .skill-btn:active { transform: scale(0.92); }
+    .skill-btn.cooldown {
+      filter: grayscale(0.85) brightness(0.72);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+    .skill-btn-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .skill-btn-icon { font-size: 23px; line-height: 1; z-index: 2; }
+    .skill-btn-label { font-size: 10.5px; font-weight: 800; z-index: 2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+    .skill-btn-key { font-size: 9.5px; opacity: 0.88; z-index: 2; }
+    .skill-btn-cd {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      background: rgba(15, 10, 7, 0.65);
+      color: #fff;
+      z-index: 3;
+    }
+    .skill-btn.cooldown .skill-btn-cd { display: flex; }
+
+    /* 全屏遮罩容器 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 9, 6, 0.92);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-y: auto;
+      padding: 18px 14px 36px;
+      gap: 14px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+    .overlay.show { display: flex; }
+
+    /* 游戏规则卡片 */
+    .rule-card {
+      width: 100%;
+      max-width: 780px;
+      background: rgba(34, 24, 17, 0.97);
+      border: 1.5px solid rgba(255, 224, 178, 0.3);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.68);
+      margin: auto 0;
+    }
+    .rule-title {
+      font-size: clamp(22px, 3.8vw, 28px);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a, #fb923c, #fca5a5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+      line-height: 1.58;
+      color: #f3e6d3;
+    }
+    .rule-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 224, 178, 0.16);
+      border-radius: 12px;
+      padding: 10px 13px;
+    }
+    .rule-item strong { color: #fde68a; }
+    .rule-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+    .skip-rule-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #e7d5c0;
+      cursor: pointer;
+    }
+    .skip-rule-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: #f97316;
+      cursor: pointer;
+    }
+
+    /* 充值页面卡片 */
+    .topup-card {
+      width: 100%;
+      max-width: 820px;
+      background: rgba(34, 24, 17, 0.97);
+      border: 1.5px solid rgba(251, 191, 36, 0.36);
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.68);
+      margin: auto 0;
+    }
+    .topup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .topup-title {
+      font-size: clamp(20px, 3.6vw, 26px);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .topup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 680px) {
+      .topup-grid { grid-template-columns: 1fr; }
+    }
+    .topup-pack {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 224, 178, 0.2);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topup-pack-info { display: flex; flex-direction: column; gap: 3px; }
+    .topup-pack-name { font-size: 14px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .topup-price-tag {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .topup-pack-sub { font-size: 11.5px; color: #d6c2ac; }
+    .topup-pack-gain { font-size: 12.5px; font-weight: 800; color: #fde047; }
+    .topup-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .topup-btn:hover { filter: brightness(1.08); }
+    .topup-btn:active { transform: scale(0.95); }
+    .topup-btn:disabled {
+      background: rgba(100, 116, 139, 0.45);
+      color: #cbd5e1;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .topup-status-msg {
+      min-height: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #86efac;
+      text-align: center;
+    }
+    .topup-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 统一支付界面卡片（无任何二维码图片或图形，仅展示 Touch 'n Go 账号转账说明与“支付完成”按钮） */
+    .pay-card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(34, 24, 17, 0.98);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+      box-shadow: 0 22px 64px rgba(0, 0, 0, 0.72);
+      margin: auto;
+    }
+    .pay-title {
+      font-size: 22px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a, #fb923c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .pay-sub { font-size: 13px; color: #e7d5c0; }
+    .pay-account-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 224, 178, 0.25);
+      border-radius: 16px;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .pay-account-notice {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fde68a;
+      line-height: 1.65;
+      text-align: center;
+      word-break: break-word;
+    }
+    .pay-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pay-complete-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(34, 197, 94, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .pay-complete-btn:hover { filter: brightness(1.07); }
+    .pay-complete-btn:active { transform: scale(0.98); }
+
+    /* 选择与技能商店卡片（#menuOverlay） */
+    .menu-card {
+      width: 100%;
+      max-width: 980px;
+      background: rgba(34, 24, 17, 0.96);
+      border: 1.5px solid rgba(255, 224, 178, 0.28);
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      margin: auto 0;
+    }
+    .menu-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .menu-title {
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a, #fb923c, #fca5a5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .menu-sub { font-size: 13px; color: #e7d5c0; margin-top: 4px; }
+    .section-label { font-size: 13px; font-weight: 800; color: #fed7aa; margin-bottom: 6px; }
+    .opt-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .chef-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .opt-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 224, 178, 0.2);
+      border-radius: 12px;
+      padding: 9px 10px;
+      color: #fff8eb;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .opt-btn strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .opt-btn span { font-size: 11px; color: #d6c2ac; line-height: 1.35; display: block; }
+    .opt-btn.selected {
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.35), rgba(245, 158, 11, 0.25));
+      border-color: #fb923c;
+      box-shadow: 0 0 14px rgba(251, 146, 60, 0.3);
+    }
+
+    .skill-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 920px) { .chef-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 780px) {
+      .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .opt-row, .chef-row { grid-template-columns: 1fr; }
+    }
+    .skill-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 224, 178, 0.18);
+      border-radius: 12px;
+      padding: 9px 8px;
+      cursor: pointer;
+      text-align: left;
+      color: #fff8eb;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .skill-card:hover { background: rgba(255, 255, 255, 0.1); }
+    .skill-card.equipped {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.24), rgba(245, 158, 11, 0.2));
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+    .skill-card.locked {
+      background: rgba(15, 10, 7, 0.55);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .skill-card-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .skill-card-name { font-size: 12.5px; font-weight: 800; color: #fff; }
+    .skill-card-cd {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+    .skill-card-desc { font-size: 11px; color: #e2d1be; line-height: 1.35; }
+    .skill-card-footer {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .buy-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      color: #fff;
+      font-size: 10px;
+    }
+    .buy-pill.cant-afford { background: rgba(100, 116, 139, 0.55); color: #cbd5e1; }
+    .owned-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.22);
+      border: 1px solid rgba(74, 222, 128, 0.5);
+      color: #86efac;
+      font-size: 10px;
+    }
+    .start-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, #ef4444, #f97316, #eab308);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.42);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .start-btn:hover { filter: brightness(1.08); }
+    .start-btn:active { transform: scale(0.98); }
+
+    .end-box {
+      max-width: 450px;
+      width: 100%;
+      background: rgba(32, 22, 15, 0.96);
+      border: 1.5px solid rgba(255, 224, 178, 0.32);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+    .end-box h2 { font-size: 25px; }
+    .end-box p { font-size: 14px; line-height: 1.6; color: #f3e6d3; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部 HUD -->
+    <div class="hud" id="hud" style="display:none;">
+      <div class="panel">
+        <div>刀数：<span id="slashCount">0</span> / <span id="targetSlashText">50</span></div>
+        <div><span class="badge" id="diffBadge">中等</span> <span class="badge" id="mapBadge">传统木案板</span> <span class="badge" id="chefBadge">中式大师傅</span></div>
+        <div class="coin-pill">🪙 <span id="hudCoins">0</span></div>
+        <div>阶段：<span id="stageName">第一幕·初登案板</span> <span class="badge rage" id="rageBadge" style="display:none;">愤怒狂暴</span></div>
+        <div>
+          完整度：<span id="hpText">100</span>%
+          <div class="hp-wrap"><div class="hp-fill" id="hpBar"></div></div>
+        </div>
+        <div>厨师：<span id="chefState">巡逻追击</span></div>
+        <div>视角：<span id="zoomLabel">宽敞</span></div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn gold" id="hudTopupBtn">充值</button>
+        <button type="button" class="btn secondary" id="hudRuleBtn">规则</button>
+        <button type="button" class="btn secondary" id="zoomBtn">视角</button>
+        <button type="button" class="btn secondary" id="soundBtn">音效：开</button>
+        <button type="button" class="btn secondary" id="menuBtn">菜单</button>
+        <button type="button" class="btn" id="restartBtn">重开</button>
+      </div>
+    </div>
+
+    <div class="screen-vignette" id="vignette"></div>
+
+    <!-- 触控摇杆与独立 CD 技能按钮 -->
+    <div class="touch-ui" id="touchUi" style="display:none;">
+      <div class="joy-base" id="joyBase">
+        <div class="joy-stick" id="joyStick"></div>
+      </div>
+      <div class="skill-cluster">
+        <div class="skill-btn" id="dashSkillBtn">
+          <div class="skill-btn-ring" id="dashSkillRing"></div>
+          <div class="skill-btn-icon">💨</div>
+          <div class="skill-btn-label">滑行闪避</div>
+          <div class="skill-btn-key">[Space]</div>
+          <div class="skill-btn-cd" id="dashSkillCd"></div>
+        </div>
+        <div class="skill-btn extra" id="extraSkillBtn" style="display:none;">
+          <div class="skill-btn-ring" id="extraSkillRing"></div>
+          <div class="skill-btn-icon" id="extraSkillIcon">🛡️</div>
+          <div class="skill-btn-label" id="extraSkillLabel">技能</div>
+          <div class="skill-btn-key">[Q/E]</div>
+          <div class="skill-btn-cd" id="extraSkillCd"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 游戏规则页面（#ruleOverlay，选择页面前默认展示） -->
+    <div class="overlay" id="ruleOverlay">
+      <div class="rule-card">
+        <div>
+          <h1 class="rule-title">《豆腐大逃亡 3D：50刀终极剑气版》游戏规则</h1>
+          <p class="menu-sub">在 24×16 宽敞料理台上灵活走位，撑过厨师的全部刀数即可成为完好豆腐！</p>
+        </div>
+        <div class="rule-list">
+          <div class="rule-item"><strong>1. 胜负条件：</strong>躲避厨师挥出的斜砍、直砍、交叉与环状剑气，撑满对应难度刀数即获胜；若豆腐完整度降至 0% 变成“豆腐渣”则失败。</div>
+          <div class="rule-item"><strong>2. 厨师与愤怒阶段：</strong>5 位可选厨师拥有独特外观与招式特征；随着刀数推进或完整度降低，厨师会进入“愤怒狂暴”阶段，出刀更快且剑气更密集。本局无地面预警线条，也无厨师释放技能的文字提示。</div>
+          <div class="rule-item"><strong>3. 技能与独立冷却：</strong>开局默认仅拥有「滑行闪避」（[Space] / [Shift]），其余 9 个技能可在选择界面的商店中使用金币解锁并装备（[Q] / [E] / [F]），每个技能均拥有独立冷却时间。</div>
+          <div class="rule-item"><strong>4. 操控与宽敞锁定视角：</strong>支持键盘 WASD / 方向键 或左下角虚拟摇杆移动；宽敞视角锁定在豆腐上且零镜头晃动，可点击顶栏「视角」或滑动滚轮切换远近。</div>
+        </div>
+        <div class="rule-footer">
+          <label class="skip-rule-label">
+            <input type="checkbox" id="skipRuleCheckbox" />
+            <span>不再自动弹出规则</span>
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn gold" id="ruleToTopupBtn">前往充值页面</button>
+            <button type="button" class="start-btn" id="toSelectBtn" style="width:auto; padding:11px 22px; font-size:15px;">前往选择页面 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 选择与技能商店页面（#menuOverlay） -->
+    <div class="overlay" id="menuOverlay">
+      <div class="menu-card">
+        <div class="menu-topbar">
+          <div>
+            <h2 class="menu-title">选择模式、地图、厨师与技能</h2>
+            <p class="menu-sub">开局仅默认拥有「滑行闪避」，其余 9 个技能可使用金币购买解锁并装备</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="coin-pill" style="font-size:14px; padding:5px 12px;">🪙 总金币：<span id="menuCoins">0</span></div>
+            <button type="button" class="btn gold" id="menuTopupBtn">充值中心</button>
+            <button type="button" class="btn secondary" id="menuRuleBtn">游戏规则</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">⚔️ 选择难度（简单 / 中等 / 困难）</div>
+          <div class="opt-row" id="diffRow"></div>
+        </div>
+
+        <div>
+          <div class="section-label">👨‍🍳 选择厨师（5位可选厨师 · 独特外观与招式特征）</div>
+          <div class="chef-row" id="chefRow"></div>
+        </div>
+
+        <div>
+          <div class="section-label">🗺️ 选择地图（传统木案板 / 麻辣火锅台 / 暗夜铁板烧 · 24×16 场地）</div>
+          <div class="opt-row" id="mapRow"></div>
+        </div>
+
+        <div>
+          <div class="section-label">🛒 10个技能商店（初始仅解锁「滑行闪避」，其余9个技能高价金币解锁）</div>
+          <div class="skill-grid" id="skillGrid"></div>
+        </div>
+
+        <button type="button" class="start-btn" id="startGameBtn">开始逃亡</button>
+      </div>
+    </div>
+
+    <!-- 3. 充值页面（#coinShopOverlay：每日免费领币 + 100/RM1、300/RM3、800/RM8、2000/RM20） -->
+    <div class="overlay" id="coinShopOverlay">
+      <div class="topup-card">
+        <div class="topup-header">
+          <div>
+            <h2 class="topup-title">🪙 虚拟金币充值中心</h2>
+            <p class="menu-sub">选择下方金币档位进入支付界面，完成支付后立即增加对应游戏内金币</p>
+          </div>
+          <div class="coin-pill" style="font-size:15px; padding:6px 14px;">🪙 当前余额：<span id="topupCoins">0</span></div>
+        </div>
+
+        <div class="topup-grid" id="topupGrid"></div>
+
+        <div class="topup-status-msg" id="topupStatusMsg"></div>
+
+        <div class="topup-footer">
+          <button type="button" class="btn secondary" id="topupBackRuleBtn">← 查看规则</button>
+          <button type="button" class="btn" id="topupBackSelectBtn">返回选择页面 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 统一支付界面（#paymentOverlay：Touch 'n Go 账号转账提示 + “支付完成”按钮，无二维码图片） -->
+    <div class="overlay" id="paymentOverlay">
+      <div class="pay-card">
+        <div>
+          <h2 class="pay-title" id="payTitle">100 金币支付中心</h2>
+          <p class="pay-sub" id="paySub">当前余额：🪙 <strong id="payCurrentCoins">0</strong> · 档位：100 金币（RM1）</p>
+        </div>
+
+        <div class="pay-account-box">
+          <p class="pay-account-notice" id="payAccountNotice">请用touch and go 往着户口上付钱(01160688813)</p>
+        </div>
+
+        <div class="pay-actions">
+          <button type="button" class="pay-complete-btn" id="payCompleteBtn">支付完成 · RM1</button>
+          <button type="button" class="btn secondary" id="payBackShopBtn" style="width:100%; padding:11px;">← 返回充值</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 结算弹窗 -->
+    <div class="overlay" id="endOverlay">
+      <div class="end-box">
+        <h2 id="endTitle">游戏结束</h2>
+        <p id="endDesc"></p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn gold" id="endTopupBtn">前往充值</button>
+          <button type="button" class="btn secondary" id="endMenuBtn">返回选择页面</button>
+          <button type="button" class="btn" id="overlayRestartBtn">再来一局</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    (function () {
+      try {
+        const BOARD_W = 24;
+        const BOARD_D = 16;
+        const BOARD_TOP_Y = 0.5;
+
+        // 3 种难度（简单 / 中等 / 困难）
+        const DIFFICULTIES = [
+          { id: "easy", name: "简单", target: 30, speedMul: 0.84, windupMul: 1.18, waveMul: 0.84, dmgMul: 0.65, cdMul: 0.85, rageAt: 0.72, desc: "30刀通关 · 节奏宽松 · 较低伤害" },
+          { id: "medium", name: "中等", target: 50, speedMul: 1.0, windupMul: 1.0, waveMul: 1.0, dmgMul: 1.0, cdMul: 1.0, rageAt: 0.6, desc: "50刀通关 · 标准节奏 · 均衡挑战" },
+          { id: "hard", name: "困难", target: 50, speedMul: 1.24, windupMul: 0.82, waveMul: 1.2, dmgMul: 1.25, cdMul: 1.0, rageAt: 0.45, desc: "50刀困难 · 高速狂暴 · 密集剑气" }
+        ];
+
+        // 3 张地图（传统木案板 / 麻辣火锅台 / 暗夜铁板烧）
+        const MAPS = [
+          { id: "wood", name: "传统木案板", desc: "温润原木纹理与细微刀痕", rimColor: 0x8d5b2e, bg: 0x19110c, fog: 0x19110c, floorColor: "#241912" },
+          { id: "hotpot", name: "麻辣火锅台", desc: "红油麻辣台面与炽热铜边", rimColor: 0xdc2626, bg: 0x1e0d0c, fog: 0x1e0d0c, floorColor: "#261211" },
+          { id: "teppan", name: "暗夜铁板烧", desc: "深色拉丝铁板与暗夜炙烤边", rimColor: 0x64748b, bg: 0x0f131a, fog: 0x0f131a, floorColor: "#141923" }
+        ];
+
+        // 5 位可选厨师，各自具有独特外观与招式特征
+        const CHEFS = [
+          {
+            id: "chinese", name: "中式大师傅", tag: "环状旋风斩 · 弧光连斩",
+            desc: "白袍红围裙与高帽，擅长环状剑气与三连弧光，愤怒时化作赤焰刀阵。",
+            coatColor: 0xf8fafc, apronColor: 0xb91c1c, skinColor: 0xffd7b5,
+            hatStyle: "tall", hatColor: 0xffffff, bladeColor: 0xf8fafc,
+            speedMul: 1.0, waveMul: 1.02, windupMul: 0.96,
+            skills: ["ring", "triple", "diag", "cross"]
+          },
+          {
+            id: "japanese", name: "和风居合匠", tag: "极速直砍 · 交叉刃闪",
+            desc: "深蓝和服白围裙与赤色头巾，出刀迅捷，专精直砍剑气与交叉斜斩。",
+            coatColor: 0x1e293b, apronColor: 0xf8fafc, skinColor: 0xffe0c2,
+            hatStyle: "headband", hatColor: 0xdc2626, bladeColor: 0xe2e8f0,
+            speedMul: 1.12, waveMul: 1.24, windupMul: 0.85,
+            skills: ["vert", "cross", "diag"]
+          },
+          {
+            id: "italian", name: "意式披萨师", tag: "双斜砍飞轮 · 宽幅弧斩",
+            desc: "蓬松厨师帽配翠绿围裙，挥舞双斜砍剑气与宽幅弧光，轨迹灵活多变。",
+            coatColor: 0xffffff, apronColor: 0x15803d, skinColor: 0xf5cba7,
+            hatStyle: "puffy", hatColor: 0xffffff, bladeColor: 0xfef08a,
+            speedMul: 1.0, waveMul: 1.0, windupMul: 1.0,
+            skills: ["diag", "triple", "ring"]
+          },
+          {
+            id: "french", name: "法式料理长", tag: "穿刺直砍 · 优雅斜砍",
+            desc: "深色贝雷帽配钴蓝围裙，擅长高航速直砍与精准斜砍，压制力稳健。",
+            coatColor: 0xf1f5f9, apronColor: 0x1d4ed8, skinColor: 0xffe5d0,
+            hatStyle: "beret", hatColor: 0x1e293b, bladeColor: 0xbae6fd,
+            speedMul: 0.96, waveMul: 1.14, windupMul: 1.02,
+            skills: ["vert", "diag", "arc"]
+          },
+          {
+            id: "american", name: "美式烧烤手", tag: "密集弧光 · 交叉重斩",
+            desc: "琥珀烧烤帽配烈橙围裙，大范围扇形与交叉剑气，愤怒阶段气势逼人。",
+            coatColor: 0x334155, apronColor: 0xea580c, skinColor: 0xf3c6a5,
+            hatStyle: "cap", hatColor: 0xd97706, bladeColor: 0xfdba74,
+            speedMul: 0.95, waveMul: 0.98, windupMul: 1.05,
+            skills: ["arc", "cross", "ring"]
+          }
+        ];
+
+        // 10 个带有独立 CD 的技能（开局仅默认拥有“滑行闪避”，其余 9 个技能提高金币解锁价格）
+        const SKILLS = [
+          { id: "dash", name: "滑行闪避", icon: "💨", cd: 0.7, price: 0, desc: "开局默认拥有。快速滑行一段距离并获得短暂无敌帧。" },
+          { id: "shield", name: "Q弹护盾", icon: "🛡️", cd: 6.0, price: 220, desc: "展开2.5秒金色护盾，抵挡1次剑气伤害。" },
+          { id: "blink", name: "瞬步闪烁", icon: "⚡", cd: 3.5, price: 340, desc: "瞬间朝移动方向传送4.6单位并留下残影。" },
+          { id: "slow", name: "时空凝滞", icon: "⏳", cd: 8.0, price: 480, desc: "使厨师与所有剑气减速70%，持续2.5秒。" },
+          { id: "heal", name: "豆浆回春", icon: "💚", cd: 10.0, price: 620, desc: "立即恢复25%豆腐完整度并释放治愈光环。" },
+          { id: "repel", name: "弹反振波", icon: "💥", cd: 5.0, price: 780, desc: "释放冲击波，震碎周围4.8范围内的剑气。" },
+          { id: "haste", name: "极速疾跑", icon: "🔥", cd: 6.5, price: 960, desc: "移速提升65%，持续3秒，脚下带起疾风粒子。" },
+          { id: "stealth", name: "隐身豆皮", icon: "👻", cd: 7.5, price: 1180, desc: "进入2秒半透明隐身，免疫伤害且厨师丢失锁定。" },
+          { id: "mini", name: "迷你豆腐", icon: "🧊", cd: 7.0, price: 1380, desc: "缩小至55%体积持续3.5秒，减小受击判定并提速20%。" },
+          { id: "knock", name: "磁力震退", icon: "🌟", cd: 5.5, price: 1650, desc: "击退厨师5单位并使其眩晕1.0秒。" }
+        ];
+
+        // 充值档位：每日免费领币 + 100 金币 (RM1)、300 金币 (RM3)、800 金币 (RM8)、2000 金币 (RM20)
+        const TOPUP_PACKS = [
+          { id: "daily_free", name: "每日免费领金币", priceLabel: "免费", sub: "每日免费补给 120 金币", gain: 120, isDailyFree: true },
+          { id: "pack_100", name: "100 金币", priceLabel: "RM1", sub: "100 金币 · RM1", gain: 100, actionLabel: "立即补充 100 金币", isDailyFree: false },
+          { id: "pack_300", name: "300 金币", priceLabel: "RM3", sub: "300 金币 · RM3", gain: 300, actionLabel: "立即补充 300 金币", isDailyFree: false },
+          { id: "pack_800", name: "800 金币", priceLabel: "RM8", sub: "800 金币 · RM8", gain: 800, actionLabel: "立即补充 800 金币", isDailyFree: false },
+          { id: "pack_2000", name: "2000 金币", priceLabel: "RM20", sub: "2000 金币 · RM20", gain: 2000, actionLabel: "立即补充 2000 金币", isDailyFree: false }
+        ];
+
+        const ZOOM_PRESETS = [
+          { label: "全景", fov: 62, offset: new THREE.Vector3(0, 18.5, 19.2) },
+          { label: "宽敞", fov: 56, offset: new THREE.Vector3(0, 15.2, 16.0) },
+          { label: "近景", fov: 48, offset: new THREE.Vector3(0, 11.5, 12.2) }
+        ];
+
+        const MOVE_LABELS = {
+          patrol: "巡逻追击",
+          windup: "横扫蓄力",
+          diag_windup: "斜砍蓄力",
+          vert_windup: "直砍蓄力",
+          xslash_windup: "交叉斜砍蓄力",
+          triple_windup: "三连弧光蓄力",
+          ring_windup: "环状剑气蓄力",
+          slash: "剑气斩出",
+          put_down: "放下菜刀",
+          resting: "放刀空档",
+          pick_up: "捡起菜刀",
+          stunned: "眩晕中"
+        };
+
+        const STORAGE_COINS = "tofu_escape_50slashes_coins_v1";
+        const STORAGE_UNLOCKED = "tofu_escape_50slashes_unlocked_v1";
+        const STORAGE_SKIP_RULE = "tofu_escape_50slashes_skip_rule_v1";
+        const STORAGE_DAILY_CLAIM = "tofu_escape_50slashes_daily_claim_v1";
+
+        let playerCoins = 50;
+        let unlockedIds = ["dash"];
+        let skipRuleAuto = false;
+        let lastDailyClaimDate = "";
+
+        try {
+          const rawC = parseInt(localStorage.getItem(STORAGE_COINS) || "50", 10);
+          if (!isNaN(rawC) && rawC >= 0) playerCoins = rawC;
+          const rawU = JSON.parse(localStorage.getItem(STORAGE_UNLOCKED) || '["dash"]');
+          if (Array.isArray(rawU)) {
+            unlockedIds = Array.from(new Set(["dash", ...rawU.filter((id) => SKILLS.some((s) => s.id === id))]));
+          }
+          skipRuleAuto = localStorage.getItem(STORAGE_SKIP_RULE) === "1";
+          lastDailyClaimDate = localStorage.getItem(STORAGE_DAILY_CLAIM) || "";
+        } catch (_) {}
+
+        function persistWallet() {
+          try {
+            localStorage.setItem(STORAGE_COINS, String(playerCoins));
+            localStorage.setItem(STORAGE_UNLOCKED, JSON.stringify(unlockedIds));
+          } catch (_) {}
+        }
+
+        function persistRulePref() {
+          try {
+            localStorage.setItem(STORAGE_SKIP_RULE, skipRuleAuto ? "1" : "0");
+          } catch (_) {}
+        }
+
+        function persistDailyClaim() {
+          try {
+            localStorage.setItem(STORAGE_DAILY_CLAIM, lastDailyClaimDate);
+          } catch (_) {}
+        }
+
+        function getTodayKey() {
+          const now = new Date();
+          return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        }
+
+        let selectedDiff = DIFFICULTIES[1];
+        let selectedMap = MAPS[0];
+        let selectedChef = CHEFS[0];
+        let equippedExtraId = "";
+        let activePaymentPack = TOPUP_PACKS[1];
+        let zoomLevelIndex = 1;
+        let inMenu = true;
+        let gameOver = false;
+        let runCoinsEarned = 0;
+
+        // DOM 引用
+        const app = document.getElementById("app");
+        const hud = document.getElementById("hud");
+        const touchUi = document.getElementById("touchUi");
+        const ruleOverlay = document.getElementById("ruleOverlay");
+        const menuOverlay = document.getElementById("menuOverlay");
+        const coinShopOverlay = document.getElementById("coinShopOverlay");
+        const paymentOverlay = document.getElementById("paymentOverlay");
+        const endOverlay = document.getElementById("endOverlay");
+        const skipRuleCheckbox = document.getElementById("skipRuleCheckbox");
+        const topupGrid = document.getElementById("topupGrid");
+        const topupCoinsEl = document.getElementById("topupCoins");
+        const topupStatusMsg = document.getElementById("topupStatusMsg");
+        const payTitleEl = document.getElementById("payTitle");
+        const paySubEl = document.getElementById("paySub");
+        const payAccountNoticeEl = document.getElementById("payAccountNotice");
+        const payCompleteBtn = document.getElementById("payCompleteBtn");
+        const payBackShopBtn = document.getElementById("payBackShopBtn");
+        const diffRow = document.getElementById("diffRow");
+        const chefRow = document.getElementById("chefRow");
+        const mapRow = document.getElementById("mapRow");
+        const skillGrid = document.getElementById("skillGrid");
+        const slashCountEl = document.getElementById("slashCount");
+        const targetSlashTextEl = document.getElementById("targetSlashText");
+        const diffBadge = document.getElementById("diffBadge");
+        const mapBadge = document.getElementById("mapBadge");
+        const chefBadge = document.getElementById("chefBadge");
+        const hudCoinsEl = document.getElementById("hudCoins");
+        const menuCoinsEl = document.getElementById("menuCoins");
+        const stageNameEl = document.getElementById("stageName");
+        const rageBadge = document.getElementById("rageBadge");
+        const hpTextEl = document.getElementById("hpText");
+        const hpBarEl = document.getElementById("hpBar");
+        const chefStateEl = document.getElementById("chefState");
+        const zoomLabelEl = document.getElementById("zoomLabel");
+        const vignetteEl = document.getElementById("vignette");
+        const dashSkillBtn = document.getElementById("dashSkillBtn");
+        const dashSkillRing = document.getElementById("dashSkillRing");
+        const dashSkillCd = document.getElementById("dashSkillCd");
+        const extraSkillBtn = document.getElementById("extraSkillBtn");
+        const extraSkillRing = document.getElementById("extraSkillRing");
+        const extraSkillIcon = document.getElementById("extraSkillIcon");
+        const extraSkillLabel = document.getElementById("extraSkillLabel");
+        const extraSkillCd = document.getElementById("extraSkillCd");
+        const endTitleEl = document.getElementById("endTitle");
+        const endDescEl = document.getElementById("endDesc");
+        const soundBtn = document.getElementById("soundBtn");
+
+        // Web Audio 合成音效
+        const soundEngine = {
+          enabled: true,
+          ctx: null,
+          ensureCtx() {
+            if (!this.enabled) return null;
+            try {
+              if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+              }
+              if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            } catch (_) {}
+            return this.ctx;
+          },
+          tone(f1, f2, dur, type = "sine", vol = 0.07) {
+            const ctx = this.ensureCtx();
+            if (!ctx) return;
+            try {
+              const now = ctx.currentTime;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = type;
+              osc.frequency.setValueAtTime(f1, now);
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+              gain.gain.setValueAtTime(vol, now);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + dur);
+            } catch (_) {}
+          },
+          playSlash() { this.tone(540, 140, 0.16, "sawtooth", 0.06); this.tone(920, 320, 0.11, "triangle", 0.045); },
+          playDiagSlash() { this.tone(680, 190, 0.15, "sawtooth", 0.06); this.tone(1120, 420, 0.1, "sine", 0.045); },
+          playVertSlash() { this.tone(420, 95, 0.18, "square", 0.05); this.tone(820, 240, 0.12, "triangle", 0.05); },
+          playSlam() { this.tone(130, 32, 0.32, "sawtooth", 0.12); },
+          playRage() { this.tone(180, 90, 0.42, "sawtooth", 0.1); setTimeout(() => this.tone(260, 110, 0.32, "square", 0.06), 120); },
+          playSkill() { this.tone(320, 720, 0.18, "triangle", 0.07); },
+          playHeal() { this.tone(440, 880, 0.28, "sine", 0.08); },
+          playShield() { this.tone(620, 980, 0.2, "triangle", 0.07); },
+          playHit() { this.tone(150, 42, 0.24, "sawtooth", 0.11); },
+          playPutDown() { this.tone(180, 85, 0.11, "triangle", 0.055); },
+          playPickUp() { this.tone(290, 460, 0.1, "sine", 0.05); },
+          playCoin() { this.tone(880, 1320, 0.09, "sine", 0.07); setTimeout(() => this.tone(1320, 1760, 0.11, "triangle", 0.055), 60); },
+          playWin() { this.tone(440, 587, 0.14, "triangle", 0.08); setTimeout(() => this.tone(587, 880, 0.26, "triangle", 0.08), 140); },
+          playLose() { this.tone(290, 65, 0.36, "sawtooth", 0.09); }
+        };
+
+        // 程序化地图贴图生成器
+        function createBoardTexture(mapId) {
+          const c = document.createElement("canvas");
+          c.width = 1024;
+          c.height = 1024;
+          const g = c.getContext("2d");
+
+          if (mapId === "wood") {
+            const grad = g.createLinearGradient(0, 0, c.width, c.height);
+            grad.addColorStop(0, "#c8965d");
+            grad.addColorStop(0.5, "#b78149");
+            grad.addColorStop(1, "#a6703c");
+            g.fillStyle = grad;
+            g.fillRect(0, 0, c.width, c.height);
+            for (let i = 0; i < 200; i++) {
+              const y = (i / 200) * c.height;
+              g.strokeStyle = i % 2 === 0 ? "rgba(95, 55, 22, 0.12)" : "rgba(255, 232, 195, 0.1)";
+              g.lineWidth = 1.5 + (i % 3);
+              g.beginPath();
+              g.moveTo(0, y);
+              for (let x = 0; x <= c.width; x += 64) {
+                g.lineTo(x, y + Math.sin(x * 0.008 + i * 0.35) * 7);
+              }
+              g.stroke();
+            }
+          } else if (mapId === "hotpot") {
+            const grad = g.createRadialGradient(512, 512, 60, 512, 512, 640);
+            grad.addColorStop(0, "#7f1d1d");
+            grad.addColorStop(0.65, "#5c1414");
+            grad.addColorStop(1, "#3b0c0c");
+            g.fillStyle = grad;
+            g.fillRect(0, 0, c.width, c.height);
+            for (let i = 0; i < 140; i++) {
+              g.fillStyle = i % 2 === 0 ? "rgba(251, 146, 60, 0.11)" : "rgba(254, 240, 138, 0.07)";
+              g.beginPath();
+              g.arc((i * 97) % 1024, (i * 173) % 1024, 6 + (i % 14), 0, Math.PI * 2);
+              g.fill();
+            }
+            g.strokeStyle = "rgba(251, 191, 36, 0.28)";
+            g.lineWidth = 8;
+            g.strokeRect(24, 24, c.width - 48, c.height - 48);
+          } else {
+            g.fillStyle = "#222631";
+            g.fillRect(0, 0, c.width, c.height);
+            for (let y = 0; y < c.height; y += 4) {
+              g.fillStyle = y % 8 === 0 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.1)";
+              g.fillRect(0, y, c.width, 2);
+            }
+            g.strokeStyle = "rgba(148, 163, 184, 0.34)";
+            g.lineWidth = 10;
+            g.strokeRect(24, 24, c.width - 48, c.height - 48);
+          }
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          return tex;
+        }
+
+        function createFloorTexture(colorHex) {
+          const c = document.createElement("canvas");
+          c.width = 256;
+          c.height = 256;
+          const g = c.getContext("2d");
+          g.fillStyle = colorHex;
+          g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = "rgba(255, 224, 180, 0.06)";
+          g.lineWidth = 2;
+          for (let i = 0; i <= 256; i += 64) {
+            g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+            g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(14, 14);
+          return tex;
+        }
+
+        // 豆腐双贴图（颜色贴图 + 凹凸贴图）
+        function createTofuTextures() {
+          const colC = document.createElement("canvas");
+          const bmpC = document.createElement("canvas");
+          colC.width = bmpC.width = 512;
+          colC.height = bmpC.height = 512;
+          const cg = colC.getContext("2d");
+          const bg = bmpC.getContext("2d");
+
+          const grad = cg.createRadialGradient(256, 256, 80, 256, 256, 360);
+          grad.addColorStop(0, "#fffdf7");
+          grad.addColorStop(0.75, "#fbf5e4");
+          grad.addColorStop(1, "#e8d7b0");
+          cg.fillStyle = grad;
+          cg.fillRect(0, 0, 512, 512);
+
+          bg.fillStyle = "#b8b8b8";
+          bg.fillRect(0, 0, 512, 512);
+
+          for (let i = 0; i < 1100; i++) {
+            const px = Math.random() * 512;
+            const py = Math.random() * 512;
+            const r = 0.8 + Math.random() * 2.8;
+            cg.fillStyle = i % 3 === 0 ? "rgba(195, 178, 148, 0.28)" : "rgba(255, 255, 255, 0.48)";
+            cg.beginPath(); cg.arc(px, py, r, 0, Math.PI * 2); cg.fill();
+
+            bg.fillStyle = i % 2 === 0 ? "rgba(65, 65, 65, 0.55)" : "rgba(220, 220, 220, 0.35)";
+            bg.beginPath(); bg.arc(px, py, r, 0, Math.PI * 2); bg.fill();
+          }
+
+          cg.strokeStyle = "rgba(218, 204, 178, 0.14)";
+          bg.strokeStyle = "rgba(95, 95, 95, 0.24)";
+          cg.lineWidth = bg.lineWidth = 1;
+          for (let p = 0; p < 512; p += 16) {
+            cg.beginPath(); cg.moveTo(p, 0); cg.lineTo(p, 512); cg.stroke();
+            cg.beginPath(); cg.moveTo(0, p); cg.lineTo(512, p); cg.stroke();
+            bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, 512); bg.stroke();
+            bg.beginPath(); bg.moveTo(0, p); bg.lineTo(512, p); bg.stroke();
+          }
+
+          const map = new THREE.CanvasTexture(colC);
+          map.colorSpace = THREE.SRGBColorSpace;
+          const bumpMap = new THREE.CanvasTexture(bmpC);
+          return { map, bumpMap };
+        }
+
+        // 发光刀光剑气贴图（冰蓝剑气 & 愤怒赤焰剑气）
+        function createBladeGlowTexture(isRage) {
+          const c = document.createElement("canvas");
+          c.width = 512;
+          c.height = 256;
+          const g = c.getContext("2d");
+          g.clearRect(0, 0, 512, 256);
+
+          const grad = g.createLinearGradient(0, 0, 512, 0);
+          if (isRage) {
+            grad.addColorStop(0.0, "rgba(239, 68, 68, 0.0)");
+            grad.addColorStop(0.2, "rgba(249, 115, 22, 0.65)");
+            grad.addColorStop(0.55, "rgba(254, 240, 138, 0.98)");
+            grad.addColorStop(0.85, "rgba(255, 255, 255, 1.0)");
+            grad.addColorStop(1.0, "rgba(239, 68, 68, 0.0)");
+          } else {
+            grad.addColorStop(0.0, "rgba(56, 189, 248, 0.0)");
+            grad.addColorStop(0.2, "rgba(56, 189, 248, 0.62)");
+            grad.addColorStop(0.55, "rgba(186, 230, 253, 0.96)");
+            grad.addColorStop(0.85, "rgba(255, 255, 255, 1.0)");
+            grad.addColorStop(1.0, "rgba(56, 189, 248, 0.0)");
+          }
+
+          g.fillStyle = grad;
+          g.beginPath();
+          g.ellipse(256, 128, 240, 88, 0, 0, Math.PI * 2);
+          g.fill();
+
+          g.strokeStyle = isRage ? "rgba(255, 251, 235, 0.95)" : "rgba(240, 249, 255, 0.95)";
+          g.lineWidth = 6;
+          g.beginPath();
+          g.arc(256, 165, 165, Math.PI * 1.18, Math.PI * 1.82);
+          g.stroke();
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return tex;
+        }
+
+        const normalBladeTex = createBladeGlowTexture(false);
+        const rageBladeTex = createBladeGlowTexture(true);
+
+        // 场景、相机与渲染器（宽敞锁定豆腐、零镜头晃动）
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x19110c);
+        scene.fog = new THREE.FogExp2(0x19110c, 0.0095);
+
+        const initialZoom = ZOOM_PRESETS[zoomLevelIndex];
+        const camera = new THREE.PerspectiveCamera(initialZoom.fov, Math.max(1, app.clientWidth) / Math.max(1, app.clientHeight), 0.1, 160);
+        const currentCamOffset = initialZoom.offset.clone();
+        const currentCamPos = currentCamOffset.clone();
+        const camLookTarget = new THREE.Vector3(0, BOARD_TOP_Y + 0.5, 0);
+        camera.position.copy(currentCamPos);
+        camera.lookAt(camLookTarget);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(Math.max(1, app.clientWidth), Math.max(1, app.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        app.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xfff4e0, 0.72));
+        const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.3);
+        dirLight.position.set(10, 22, 14);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(1024, 1024);
+        const sd = 18;
+        dirLight.shadow.camera.left = -sd;
+        dirLight.shadow.camera.right = sd;
+        dirLight.shadow.camera.top = sd;
+        dirLight.shadow.camera.bottom = -sd;
+        scene.add(dirLight);
+
+        const rageLight = new THREE.PointLight(0xff3311, 0, 14);
+        scene.add(rageLight);
+
+        const floorMat = new THREE.MeshStandardMaterial({ map: createFloorTexture(MAPS[0].floorColor), roughness: 0.9 });
+        const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.y = -0.52;
+        scene.add(floorMesh);
+
+        const boardMat = new THREE.MeshStandardMaterial({ map: createBoardTexture("wood"), roughness: 0.72, metalness: 0.08 });
+        const boardMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, 1.0, BOARD_D), boardMat);
+        boardMesh.receiveShadow = true;
+        scene.add(boardMesh);
+
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0x8d5b2e, roughness: 0.75, metalness: 0.2 });
+        const rimN = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.5, 0.24, 0.34), rimMat);
+        rimN.position.set(0, BOARD_TOP_Y + 0.06, -BOARD_D / 2 + 0.14);
+        const rimS = rimN.clone(); rimS.position.z = BOARD_D / 2 - 0.14;
+        const rimW = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, BOARD_D + 0.1), rimMat);
+        rimW.position.set(-BOARD_W / 2 + 0.14, BOARD_TOP_Y + 0.06, 0);
+        const rimE = rimW.clone(); rimE.position.x = BOARD_W / 2 - 0.14;
+        scene.add(rimN, rimS, rimW, rimE);
+
+        function applyMapTheme(m) {
+          scene.background = new THREE.Color(m.bg);
+          scene.fog = new THREE.FogExp2(m.fog, 0.0095);
+          boardMat.map = createBoardTexture(m.id);
+          boardMat.needsUpdate = true;
+          rimMat.color.setHex(m.rimColor);
+          floorMat.map = createFloorTexture(m.floorColor);
+          floorMat.needsUpdate = true;
+        }
+
+        // 3D 豆腐模型（双贴图 + 凹凸纹理 + 五官）
+        const tofuTextures = createTofuTextures();
+        const tofuSize = 1.1;
+        const tofuGroup = new THREE.Group();
+        const tofuMat = new THREE.MeshStandardMaterial({
+          map: tofuTextures.map,
+          bumpMap: tofuTextures.bumpMap,
+          bumpScale: 0.06,
+          color: 0xffffff,
+          roughness: 0.28,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 1.0,
+          emissive: new THREE.Color(0x000000)
+        });
+        const tofuMesh = new THREE.Mesh(new THREE.BoxGeometry(tofuSize, tofuSize * 0.82, tofuSize), tofuMat);
+        tofuMesh.castShadow = true;
+        tofuGroup.add(tofuMesh);
+
+        const tofuEyeMat = new THREE.MeshBasicMaterial({ color: 0x261c14 });
+        const tofuEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), tofuEyeMat);
+        tofuEyeL.position.set(-0.23, 0.07, tofuSize * 0.44);
+        const tofuEyeR = tofuEyeL.clone(); tofuEyeR.position.x = 0.23;
+        tofuMesh.add(tofuEyeL, tofuEyeR);
+
+        const tofuMouth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.04), tofuEyeMat);
+        tofuMouth.position.set(0, -0.05, tofuSize * 0.44);
+        tofuMesh.add(tofuMouth);
+
+        const tofuBlushMat = new THREE.MeshBasicMaterial({ color: 0xff8fab, transparent: true, opacity: 0.58 });
+        const tofuBlushL = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), tofuBlushMat);
+        tofuBlushL.position.set(-0.32, -0.04, tofuSize * 0.43);
+        tofuBlushL.scale.set(1.2, 0.65, 0.4);
+        const tofuBlushR = tofuBlushL.clone(); tofuBlushR.position.x = 0.32;
+        tofuMesh.add(tofuBlushL, tofuBlushR);
+
+        const shieldMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.18, 22, 22),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.3, wireframe: true })
+        );
+        shieldMesh.visible = false;
+        tofuGroup.add(shieldMesh);
+        scene.add(tofuGroup);
+
+        // 3D 厨师模型与表情变化
+        const chefGroup = new THREE.Group();
+        const chefCoatMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+        const chefBody = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 1.65, 20), chefCoatMat);
+        chefBody.position.y = 0.82; chefBody.castShadow = true; chefGroup.add(chefBody);
+
+        const chefApronMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 });
+        const chefApron = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.05, 0.24), chefApronMat);
+        chefApron.position.set(0, 0.65, 0.56); chefGroup.add(chefApron);
+
+        const chefHead = new THREE.Group(); chefHead.position.y = 1.98;
+        const chefSkinMat = new THREE.MeshStandardMaterial({ color: 0xffd7b5, roughness: 0.62 });
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 20), chefSkinMat);
+        headMesh.castShadow = true; chefHead.add(headMesh);
+
+        const chefHatMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+        const chefHat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.78, 20), chefHatMat);
+        chefHat.position.y = 0.68; chefHat.castShadow = true; chefHead.add(chefHat);
+
+        const chefAccessory = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.08, 10, 24), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 }));
+        chefAccessory.rotation.x = Math.PI / 2;
+        chefAccessory.position.y = 0.42;
+        chefHead.add(chefAccessory);
+
+        const eyeWhiteGeo = new THREE.SphereGeometry(0.11, 12, 12);
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const pupilGeo = new THREE.SphereGeometry(0.055, 10, 10);
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+
+        const chefEyeL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+        chefEyeL.position.set(-0.2, 0.08, 0.48);
+        const chefPupilL = new THREE.Mesh(pupilGeo, pupilMat);
+        chefPupilL.position.set(0, 0, 0.08);
+        chefEyeL.add(chefPupilL);
+
+        const chefEyeR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+        chefEyeR.position.set(0.2, 0.08, 0.48);
+        const chefPupilR = new THREE.Mesh(pupilGeo, pupilMat);
+        chefPupilR.position.set(0, 0, 0.08);
+        chefEyeR.add(chefPupilR);
+        chefHead.add(chefEyeL, chefEyeR);
+
+        const browGeo = new THREE.BoxGeometry(0.22, 0.065, 0.08);
+        const browMat = new THREE.MeshBasicMaterial({ color: 0x2a1a12 });
+        const browL = new THREE.Mesh(browGeo, browMat); browL.position.set(-0.2, 0.25, 0.5);
+        const browR = new THREE.Mesh(browGeo, browMat); browR.position.set(0.2, 0.25, 0.5);
+        chefHead.add(browL, browR);
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf4b692, roughness: 0.6 }));
+        nose.position.set(0, -0.02, 0.56);
+        chefHead.add(nose);
+
+        const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.25 });
+        const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), cheekMat);
+        cheekL.position.set(-0.34, -0.08, 0.42); cheekL.scale.set(1.2, 0.7, 0.4);
+        const cheekR = cheekL.clone(); cheekR.position.x = 0.34;
+        chefHead.add(cheekL, cheekR);
+
+        const stacheMat = new THREE.MeshBasicMaterial({ color: 0x231710 });
+        const stacheL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.075, 0.08), stacheMat);
+        stacheL.position.set(-0.14, -0.13, 0.52); stacheL.rotation.z = 0.28;
+        const stacheR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.075, 0.08), stacheMat);
+        stacheR.position.set(0.14, -0.13, 0.52); stacheR.rotation.z = -0.28;
+        chefHead.add(stacheL, stacheR);
+
+        const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.08), new THREE.MeshBasicMaterial({ color: 0x5c1a1a }));
+        mouth.position.set(0, -0.25, 0.5);
+        chefHead.add(mouth);
+
+        const stunGroup = new THREE.Group();
+        stunGroup.position.y = 1.2;
+        stunGroup.visible = false;
+        for (let i = 0; i < 4; i++) {
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          const a = (i / 4) * Math.PI * 2;
+          star.position.set(Math.cos(a) * 0.65, 0, Math.sin(a) * 0.65);
+          stunGroup.add(star);
+        }
+        chefHead.add(stunGroup);
+        chefGroup.add(chefHead);
+
+        function createKnife() {
+          const g = new THREE.Group();
+          const h = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.62), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+          h.position.z = -0.38;
+          const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.85, roughness: 0.18 });
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 1.15), bladeMat);
+          b.position.z = 0.45;
+          g.add(h, b);
+          g.userData.bladeMat = bladeMat;
+          g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+          return g;
+        }
+
+        const handKnife = createKnife();
+        handKnife.position.set(0.76, 1.32, 0.52);
+        chefGroup.add(handKnife);
+
+        const boardKnife = createKnife();
+        boardKnife.visible = false;
+        scene.add(boardKnife);
+        scene.add(chefGroup);
+
+        function applyChefAppearance(c) {
+          chefCoatMat.color.setHex(c.coatColor);
+          chefApronMat.color.setHex(c.apronColor);
+          chefSkinMat.color.setHex(c.skinColor);
+          chefHatMat.color.setHex(c.hatColor);
+          if (handKnife.userData.bladeMat) handKnife.userData.bladeMat.color.setHex(c.bladeColor);
+          if (boardKnife.userData.bladeMat) boardKnife.userData.bladeMat.color.setHex(c.bladeColor);
+          chefHat.rotation.z = 0;
+          if (c.hatStyle === "tall") {
+            chefHat.scale.set(1.05, 1.15, 1.05); chefHat.position.y = 0.72; chefAccessory.visible = false;
+          } else if (c.hatStyle === "headband") {
+            chefHat.scale.set(0.95, 0.25, 0.95); chefHat.position.y = 0.44;
+            chefAccessory.visible = true; chefAccessory.position.y = 0.35; chefAccessory.material.color.setHex(0xdc2626);
+          } else if (c.hatStyle === "puffy") {
+            chefHat.scale.set(1.25, 0.85, 1.25); chefHat.position.y = 0.65;
+            chefAccessory.visible = true; chefAccessory.position.y = 0.46; chefAccessory.material.color.setHex(0x16a34a);
+          } else if (c.hatStyle === "beret") {
+            chefHat.scale.set(1.18, 0.42, 1.18); chefHat.position.y = 0.52; chefHat.rotation.z = -0.18; chefAccessory.visible = false;
+          } else {
+            chefHat.scale.set(1.02, 0.48, 1.18); chefHat.position.y = 0.52;
+            chefAccessory.visible = true; chefAccessory.position.y = 0.36; chefAccessory.material.color.setHex(0xf59e0b);
+          }
+        }
+
+        // 动态战斗实体（无地面警告线，无厨师释放技能文字提示）
+        const swordWaves = [];
+        const fxParticles = [];
+        const shockRings = [];
+        const boardCoins = [];
+        let coinSpawnTimer = 2.0;
+        let hitStopTimer = 0;
+
+        function spawnBoardCoin() {
+          const limX = BOARD_W / 2 - 2.2;
+          const limZ = BOARD_D / 2 - 2.2;
+          const cx = (Math.random() - 0.5) * limX * 2;
+          const cz = (Math.random() - 0.5) * limZ * 2;
+          const coinMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.46, 0.46, 0.14, 18),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 })
+          );
+          coinMesh.rotation.z = Math.PI / 2;
+          coinMesh.position.set(cx, BOARD_TOP_Y + 0.65, cz);
+          coinMesh.castShadow = true;
+          scene.add(coinMesh);
+          boardCoins.push({ mesh: coinMesh, x: cx, z: cz, life: 15.0, phase: Math.random() * Math.PI * 2 });
+        }
+
+        function earnCoins(amount) {
+          if (amount <= 0) return;
+          playerCoins += amount;
+          runCoinsEarned += amount;
+          persistWallet();
+          hudCoinsEl.textContent = String(playerCoins);
+          menuCoinsEl.textContent = String(playerCoins);
+          topupCoinsEl.textContent = String(playerCoins);
+        }
+
+        function spawnShockRing(x, z, colorHex, startR = 0.5, maxR = 4.6, life = 0.42) {
+          const mesh = new THREE.Mesh(
+            new THREE.RingGeometry(0.75, 1.0, 32).rotateX(-Math.PI / 2),
+            new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+          );
+          mesh.position.set(x, BOARD_TOP_Y + 0.08, z);
+          scene.add(mesh);
+          shockRings.push({ mesh, startR, maxR, life, maxLife: life });
+        }
+
+        // 生成发光刀光剑气（支持 arc 横扫、diag 斜砍、vert 直砍；配合环状与交叉组合）
+        function spawnSwordWave(originX, originZ, angle, speed, isRage, dmg, style = "arc", tiltZ = 0) {
+          const g = new THREE.Group();
+          g.position.set(originX, BOARD_TOP_Y + 0.44, originZ);
+          g.rotation.y = angle;
+          g.rotation.z = tiltZ;
+
+          const tex = isRage ? rageBladeTex : normalBladeTex;
+          const glowColor = isRage ? 0xf97316 : 0x38bdf8;
+
+          if (style === "vert") {
+            const beam = new THREE.Mesh(
+              new THREE.PlaneGeometry(2.3, 1.15).rotateX(-Math.PI / 2),
+              new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+            );
+            beam.rotation.y = Math.PI / 2;
+            const aura = new THREE.Mesh(
+              new THREE.BoxGeometry(0.42, 0.95, 2.2),
+              new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            g.add(aura, beam);
+          } else {
+            const arcSpan = style === "diag" ? Math.PI * 0.62 : Math.PI * 0.8;
+            const arcGeo = new THREE.RingGeometry(0.68, 1.65, 28, 1, -arcSpan * 0.5, arcSpan).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);
+            const arcMesh = new THREE.Mesh(
+              arcGeo,
+              new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+            );
+            const rimAura = new THREE.Mesh(
+              new THREE.RingGeometry(0.88, 1.82, 28, 1, -arcSpan * 0.5, arcSpan).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2),
+              new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+            );
+            g.add(rimAura, arcMesh);
+          }
+
+          scene.add(g);
+          swordWaves.push({
+            group: g,
+            vx: Math.cos(angle) * speed,
+            vz: Math.sin(angle) * speed,
+            life: 2.5,
+            trailTimer: 0,
+            hitDone: false,
+            colorHex: glowColor,
+            dmg
+          });
+        }
+
+        function spawnParticles(x, y, z, count, colorHex, spdMax = 5.5, isSpark = false) {
+          const geo = isSpark ? new THREE.BoxGeometry(0.09, 0.09, 0.28) : new THREE.BoxGeometry(0.18, 0.18, 0.18);
+          const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+          for (let i = 0; i < count; i++) {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            scene.add(m);
+            const a = Math.random() * Math.PI * 2;
+            const s = 1.2 + Math.random() * spdMax;
+            fxParticles.push({
+              mesh: m,
+              vx: Math.cos(a) * s,
+              vy: (isSpark ? 1.5 : 2.8) + Math.random() * 4.0,
+              vz: Math.sin(a) * s,
+              life: 0.28 + Math.random() * 0.34,
+              gravity: isSpark ? 5.5 : 13
+            });
+          }
+        }
+
+        // 豆腐与厨师运行时状态
+        const tofu = {
+          x: -6.0, z: 0, vx: 0, vz: 0, baseSpeed: 7.5,
+          hp: 100, maxHp: 100, invuln: 0, flashTimer: 0,
+          dashTimer: 0, dashCd: 0, dashMaxCd: 0.7,
+          extraCd: 0, extraMaxCd: 5.0,
+          shieldTimer: 0, slowWorldTimer: 0, stealthTimer: 0,
+          hasteTimer: 0, miniTimer: 0, wobble: 0, sx: 1, sy: 1
+        };
+
+        const chef = {
+          x: 6.0, z: 0, y: 0, state: "patrol", timer: 0.9,
+          slashCount: 0, aimAngle: Math.PI, isRage: false,
+          stunTimer: 0, knifeOnBoard: false, rageP: 0
+        };
+
+        const keys = {};
+        let joyVec = { x: 0, y: 0 };
+
+        function clearFx() {
+          swordWaves.forEach((w) => scene.remove(w.group)); swordWaves.length = 0;
+          fxParticles.forEach((p) => scene.remove(p.mesh)); fxParticles.length = 0;
+          shockRings.forEach((r) => scene.remove(r.mesh)); shockRings.length = 0;
+          boardCoins.forEach((c) => scene.remove(c.mesh)); boardCoins.length = 0;
+          coinSpawnTimer = 2.0;
+        }
+
+        function updateChefExpression(nowSec) {
+          if (chef.stunTimer > 0) {
+            browL.rotation.z = -0.35; browR.rotation.z = 0.35;
+            mouth.scale.set(1.2, 1.4, 1);
+            stunGroup.visible = true;
+            stunGroup.rotation.y = nowSec * 6;
+            return;
+          }
+          stunGroup.visible = false;
+
+          if (chef.isRage) {
+            pupilMat.color.setHex(0xff1e1e);
+            cheekMat.opacity = 0.85;
+            browL.rotation.z = -0.58; browR.rotation.z = 0.58;
+            stacheL.position.y = -0.13 + Math.sin(nowSec * 38) * 0.015;
+            stacheR.position.y = -0.13 + Math.cos(nowSec * 38) * 0.015;
+            mouth.scale.set(1.3, chef.state.includes("windup") ? 2.6 : 1.7, 1);
+            rageLight.intensity = 2.6 + Math.sin(nowSec * 12) * 0.8;
+            rageLight.position.set(chef.x, 3.2, chef.z);
+            return;
+          }
+
+          pupilMat.color.setHex(0x111111);
+          rageLight.intensity = 0;
+          if (chef.state.includes("windup")) {
+            browL.rotation.z = -0.45; browR.rotation.z = 0.45;
+            cheekMat.opacity = 0.48;
+            mouth.scale.set(1.1, 2.2, 1);
+            chefEyeL.scale.set(1, 1.15, 1); chefEyeR.scale.set(1, 1.15, 1);
+          } else if (chef.state === "resting" || chef.state === "put_down") {
+            browL.rotation.z = 0.2; browR.rotation.z = -0.2;
+            cheekMat.opacity = 0.28;
+            mouth.scale.set(0.85, 1.3 + Math.sin(nowSec * 8) * 0.4, 1);
+            chefEyeL.scale.set(1, 0.45, 1); chefEyeR.scale.set(1, 0.45, 1);
+          } else {
+            browL.rotation.z = -0.08; browR.rotation.z = 0.08;
+            cheekMat.opacity = 0.22;
+            mouth.scale.set(1, 0.85, 1);
+            chefEyeL.scale.set(1, 1, 1); chefEyeR.scale.set(1, 1, 1);
+          }
+        }
+
+        function updateHud() {
+          slashCountEl.textContent = String(chef.slashCount);
+          targetSlashTextEl.textContent = String(selectedDiff.target);
+          diffBadge.textContent = selectedDiff.name;
+          mapBadge.textContent = selectedMap.name;
+          chefBadge.textContent = selectedChef.name;
+          hudCoinsEl.textContent = String(playerCoins);
+          zoomLabelEl.textContent = ZOOM_PRESETS[zoomLevelIndex].label;
+
+          const prog = chef.slashCount / selectedDiff.target;
+          stageNameEl.textContent = chef.isRage ? "愤怒狂暴" : (prog >= 0.35 ? "第二幕·刀光渐起" : "第一幕·初登案板");
+          rageBadge.style.display = chef.isRage ? "inline-block" : "none";
+
+          const hpPct = Math.max(0, Math.round((tofu.hp / tofu.maxHp) * 100));
+          hpTextEl.textContent = String(hpPct);
+          hpBarEl.style.width = hpPct + "%";
+          if (hpPct > 55) hpBarEl.style.background = "linear-gradient(90deg, #84cc16, #facc15)";
+          else if (hpPct > 25) hpBarEl.style.background = "linear-gradient(90deg, #fb923c, #f97316)";
+          else hpBarEl.style.background = "#ef4444";
+
+          chefStateEl.textContent = chef.stunTimer > 0 ? MOVE_LABELS.stunned : (MOVE_LABELS[chef.state] || chef.state);
+
+          // 滑行闪避独立 CD
+          const dPct = Math.max(0, Math.min(100, (1 - tofu.dashCd / Math.max(0.1, tofu.dashMaxCd)) * 100));
+          if (tofu.dashCd > 0.01) {
+            dashSkillBtn.classList.add("cooldown");
+            dashSkillCd.textContent = tofu.dashCd.toFixed(1);
+            dashSkillRing.style.background = `conic-gradient(rgba(255,255,255,0.28) ${dPct * 3.6}deg, transparent 0deg)`;
+          } else {
+            dashSkillBtn.classList.remove("cooldown");
+            dashSkillCd.textContent = "";
+            dashSkillRing.style.background = "none";
+          }
+
+          // 装备解锁技能独立 CD
+          const extraSkill = SKILLS.find((s) => s.id === equippedExtraId && s.id !== "dash");
+          if (extraSkill) {
+            extraSkillBtn.style.display = "flex";
+            extraSkillIcon.textContent = extraSkill.icon;
+            extraSkillLabel.textContent = extraSkill.name;
+            const ePct = Math.max(0, Math.min(100, (1 - tofu.extraCd / Math.max(0.1, tofu.extraMaxCd)) * 100));
+            if (tofu.extraCd > 0.01) {
+              extraSkillBtn.classList.add("cooldown");
+              extraSkillCd.textContent = tofu.extraCd.toFixed(1);
+              extraSkillRing.style.background = `conic-gradient(rgba(255,255,255,0.28) ${ePct * 3.6}deg, transparent 0deg)`;
+            } else {
+              extraSkillBtn.classList.remove("cooldown");
+              extraSkillCd.textContent = "";
+              extraSkillRing.style.background = "none";
+            }
+          } else {
+            extraSkillBtn.style.display = "none";
+          }
+        }
+
+        // 渲染选择与技能商店界面（#menuOverlay）
+        function renderSelectionMenu() {
+          try {
+            if (!diffRow || !mapRow || !chefRow || !skillGrid) return;
+            if (!DIFFICULTIES.some((d) => d.id === selectedDiff.id)) selectedDiff = DIFFICULTIES[1];
+            if (!MAPS.some((m) => m.id === selectedMap.id)) selectedMap = MAPS[0];
+            if (!CHEFS.some((c) => c.id === selectedChef.id)) selectedChef = CHEFS[0];
+            if (!Array.isArray(unlockedIds) || !unlockedIds.includes("dash")) unlockedIds = ["dash"];
+            if (equippedExtraId && (!unlockedIds.includes(equippedExtraId) || equippedExtraId === "dash")) {
+              equippedExtraId = unlockedIds.find((id) => id !== "dash") || "";
+            }
+
+            if (menuCoinsEl) menuCoinsEl.textContent = String(playerCoins);
+            if (hudCoinsEl) hudCoinsEl.textContent = String(playerCoins);
+            if (topupCoinsEl) topupCoinsEl.textContent = String(playerCoins);
+
+            diffRow.innerHTML = DIFFICULTIES.map((d) => {
+              const active = d.id === selectedDiff.id ? " selected" : "";
+              return `<button type="button" class="opt-btn${active}" data-diff-id="${d.id}"><strong>${d.name}模式</strong><span>${d.desc}</span></button>`;
+            }).join("");
+
+            chefRow.innerHTML = CHEFS.map((c) => {
+              const active = c.id === selectedChef.id ? " selected" : "";
+              return `<button type="button" class="opt-btn${active}" data-chef-id="${c.id}"><strong>${c.name}</strong><span style="color:#fde68a;font-weight:700;">${c.tag}</span><span>${c.desc}</span></button>`;
+            }).join("");
+
+            mapRow.innerHTML = MAPS.map((m) => {
+              const active = m.id === selectedMap.id ? " selected" : "";
+              return `<button type="button" class="opt-btn${active}" data-map-id="${m.id}"><strong>${m.name}</strong><span>${m.desc}</span></button>`;
+            }).join("");
+
+            skillGrid.innerHTML = SKILLS.map((s) => {
+              const owned = unlockedIds.includes(s.id);
+              const equipped = (s.id === "dash") || (s.id === equippedExtraId);
+              const canAfford = playerCoins >= s.price;
+              const statusClass = (equipped ? " equipped" : "") + (!owned ? " locked" : "");
+              const footerHtml = s.id === "dash"
+                ? `<span class="owned-pill">初始技能·常驻</span>`
+                : owned
+                ? `<span class="owned-pill">${equipped ? "已装备出战" : "点击装备"}</span>`
+                : `<span class="buy-pill ${canAfford ? "" : "cant-afford"}">🪙 ${s.price} 解锁</span>`;
+              return `
+                <button type="button" class="skill-card${statusClass}" data-skill-id="${s.id}">
+                  <div class="skill-card-head">
+                    <span class="skill-card-name">${s.icon} ${s.name}</span>
+                    <span class="skill-card-cd">CD ${s.cd.toFixed(1)}s</span>
+                  </div>
+                  <div class="skill-card-desc">${s.desc}</div>
+                  <div class="skill-card-footer">${footerHtml}</div>
+                </button>
+              `;
+            }).join("");
+          } catch (err) {
+            console.error("选择界面渲染异常：", err);
+          }
+        }
+
+        // 渲染充值页面（#coinShopOverlay）
+        function renderCoinShop(statusText) {
+          if (topupCoinsEl) topupCoinsEl.textContent = String(playerCoins);
+          if (hudCoinsEl) hudCoinsEl.textContent = String(playerCoins);
+          if (menuCoinsEl) menuCoinsEl.textContent = String(playerCoins);
+          if (typeof statusText === "string" && topupStatusMsg) {
+            topupStatusMsg.textContent = statusText;
+          }
+          const todayKey = getTodayKey();
+          topupGrid.innerHTML = TOPUP_PACKS.map((pack) => {
+            const isClaimedFree = !!(pack.isDailyFree && lastDailyClaimDate === todayKey);
+            const btnLabel = isClaimedFree
+              ? "今日已领取"
+              : (pack.isDailyFree ? "免费领取" : (pack.actionLabel || "立即补充"));
+            return `
+              <div class="topup-pack">
+                <div class="topup-pack-info">
+                  <div class="topup-pack-name">
+                    <span>${pack.name}</span>
+                    <span class="topup-price-tag">${pack.priceLabel}</span>
+                  </div>
+                  <div class="topup-pack-sub">${pack.sub}</div>
+                  <div class="topup-pack-gain">+${pack.gain} 金币（${pack.priceLabel}）</div>
+                </div>
+                <button type="button" class="topup-btn" data-pack-id="${pack.id}" ${isClaimedFree ? "disabled" : ""}>${btnLabel}</button>
+              </div>
+            `;
+          }).join("");
+        }
+
+        function hideAllOverlays() {
+          ruleOverlay.classList.remove("show");
+          menuOverlay.classList.remove("show");
+          coinShopOverlay.classList.remove("show");
+          paymentOverlay.classList.remove("show");
+          endOverlay.classList.remove("show");
+        }
+
+        function openRulePage() {
+          inMenu = true;
+          gameOver = false;
+          vignetteEl.className = "screen-vignette";
+          hud.style.display = "none";
+          touchUi.style.display = "none";
+          hideAllOverlays();
+          if (skipRuleCheckbox) skipRuleCheckbox.checked = skipRuleAuto;
+          ruleOverlay.classList.add("show");
+        }
+
+        function openSelectionPage() {
+          inMenu = true;
+          gameOver = false;
+          vignetteEl.className = "screen-vignette";
+          hud.style.display = "none";
+          touchUi.style.display = "none";
+          hideAllOverlays();
+          renderSelectionMenu();
+          menuOverlay.classList.add("show");
+        }
+
+        function openCoinShopPage() {
+          inMenu = true;
+          gameOver = false;
+          vignetteEl.className = "screen-vignette";
+          hud.style.display = "none";
+          touchUi.style.display = "none";
+          hideAllOverlays();
+          if (topupStatusMsg) topupStatusMsg.textContent = "";
+          renderCoinShop();
+          coinShopOverlay.classList.add("show");
+        }
+
+        // 打开统一支付界面（#paymentOverlay）：显示所选档位与金额、转账账号说明与“支付完成”按钮
+        function openPaymentScreen(pack) {
+          if (!pack || pack.isDailyFree) return;
+          activePaymentPack = pack;
+          soundEngine.ensureCtx();
+          soundEngine.playPickUp();
+          inMenu = true;
+          gameOver = false;
+          vignetteEl.className = "screen-vignette";
+          hud.style.display = "none";
+          touchUi.style.display = "none";
+          hideAllOverlays();
+
+          if (payTitleEl) payTitleEl.textContent = `${pack.name}支付中心`;
+          if (paySubEl) {
+            paySubEl.innerHTML = `当前余额：🪙 <strong id="payCurrentCoins">${playerCoins}</strong> · 档位：${pack.name}（${pack.priceLabel}）`;
+          }
+          if (payAccountNoticeEl) {
+            payAccountNoticeEl.textContent = "请用touch and go 往着户口上付钱(01160688813)";
+          }
+          if (payCompleteBtn) {
+            payCompleteBtn.textContent = `支付完成 · ${pack.priceLabel}`;
+          }
+
+          paymentOverlay.classList.add("show");
+        }
+
+        payCompleteBtn.addEventListener("click", () => {
+          const pack = activePaymentPack || TOPUP_PACKS[1];
+          soundEngine.ensureCtx();
+          playerCoins += pack.gain;
+          persistWallet();
+          soundEngine.playCoin();
+          openCoinShopPage();
+          renderCoinShop(`支付完成（${pack.priceLabel}），已入账 +${pack.gain} 金币（当前余额：${playerCoins}）。`);
+        });
+
+        payBackShopBtn.addEventListener("click", () => {
+          soundEngine.ensureCtx();
+          soundEngine.playPickUp();
+          openCoinShopPage();
+        });
+
+        function bindMenuAndShopEvents() {
+          diffRow.onclick = (e) => {
+            const btn = e.target.closest("[data-diff-id]");
+            if (!btn) return;
+            const found = DIFFICULTIES.find((d) => d.id === btn.dataset.diffId);
+            if (found) {
+              selectedDiff = found;
+              soundEngine.playPickUp();
+              renderSelectionMenu();
+            }
+          };
+
+          chefRow.onclick = (e) => {
+            const btn = e.target.closest("[data-chef-id]");
+            if (!btn) return;
+            const found = CHEFS.find((c) => c.id === btn.dataset.chefId);
+            if (found) {
+              selectedChef = found;
+              applyChefAppearance(found);
+              soundEngine.playPickUp();
+              renderSelectionMenu();
+            }
+          };
+
+          mapRow.onclick = (e) => {
+            const btn = e.target.closest("[data-map-id]");
+            if (!btn) return;
+            const found = MAPS.find((m) => m.id === btn.dataset.mapId);
+            if (found) {
+              selectedMap = found;
+              applyMapTheme(found);
+              soundEngine.playPickUp();
+              renderSelectionMenu();
+            }
+          };
+
+          skillGrid.onclick = (e) => {
+            const card = e.target.closest("[data-skill-id]");
+            if (!card) return;
+            const s = SKILLS.find((item) => item.id === card.dataset.skillId);
+            if (!s) return;
+            soundEngine.ensureCtx();
+
+            if (s.id === "dash") {
+              soundEngine.playPickUp();
+              return;
+            }
+
+            const owned = unlockedIds.includes(s.id);
+            if (owned) {
+              equippedExtraId = (equippedExtraId === s.id) ? "" : s.id;
+              persistWallet();
+              soundEngine.playPickUp();
+              renderSelectionMenu();
+            } else if (playerCoins >= s.price) {
+              playerCoins -= s.price;
+              unlockedIds.push(s.id);
+              equippedExtraId = s.id;
+              persistWallet();
+              soundEngine.playWin();
+              renderSelectionMenu();
+            } else {
+              soundEngine.tone(180, 110, 0.14, "sawtooth", 0.06);
+            }
+          };
+
+          topupGrid.onclick = (e) => {
+            const btn = e.target.closest("[data-pack-id]");
+            if (!btn || btn.disabled) return;
+            const pack = TOPUP_PACKS.find((p) => p.id === btn.dataset.packId);
+            if (!pack) return;
+            soundEngine.ensureCtx();
+
+            if (pack.isDailyFree) {
+              const todayKey = getTodayKey();
+              if (lastDailyClaimDate === todayKey) {
+                renderCoinShop("今日免费金币已领取，明天再来领取吧！");
+                return;
+              }
+              lastDailyClaimDate = todayKey;
+              persistDailyClaim();
+              playerCoins += pack.gain;
+              persistWallet();
+              soundEngine.playCoin();
+              renderCoinShop(`领取成功！今日免费金币已到账 +${pack.gain} 金币（当前余额：${playerCoins}）。`);
+              return;
+            }
+
+            openPaymentScreen(pack);
+          };
+        }
+
+        function resetGame() {
+          clearFx();
+          applyMapTheme(selectedMap);
+          applyChefAppearance(selectedChef);
+          runCoinsEarned = 0;
+
+          tofu.x = -6.0; tofu.z = 0; tofu.vx = 0; tofu.vz = 0;
+          tofu.hp = 100; tofu.invuln = 0; tofu.flashTimer = 0;
+          tofu.dashTimer = 0; tofu.dashCd = 0;
+          tofu.dashMaxCd = 0.7 * selectedDiff.cdMul;
+          tofu.extraCd = 0;
+          const extraSkill = SKILLS.find((s) => s.id === equippedExtraId && s.id !== "dash");
+          tofu.extraMaxCd = extraSkill ? extraSkill.cd * selectedDiff.cdMul : 5.0;
+          tofu.shieldTimer = 0; tofu.slowWorldTimer = 0; tofu.stealthTimer = 0;
+          tofu.hasteTimer = 0; tofu.miniTimer = 0; tofu.sx = 1; tofu.sy = 1;
+          tofuMat.color.setHex(0xffffff);
+          tofuMat.emissive.setHex(0x000000);
+          tofuMat.opacity = 1.0;
+          shieldMesh.visible = false;
+
+          chef.x = 6.0; chef.z = 0; chef.y = 0;
+          chef.state = "patrol"; chef.timer = 0.9;
+          chef.slashCount = 0; chef.aimAngle = Math.PI;
+          chef.isRage = false; chef.stunTimer = 0; chef.knifeOnBoard = false;
+          handKnife.visible = true; boardKnife.visible = false;
+          handKnife.rotation.set(0, 0, 0);
+
+          spawnBoardCoin();
+          spawnBoardCoin();
+
+          vignetteEl.className = "screen-vignette";
+          hitStopTimer = 0;
+          gameOver = false;
+          endOverlay.classList.remove("show");
+
+          camLookTarget.set(tofu.x, BOARD_TOP_Y + 0.5, tofu.z);
+          currentCamPos.copy(camLookTarget).add(currentCamOffset);
+          camera.position.copy(currentCamPos);
+          camera.lookAt(camLookTarget);
+
+          updateHud();
+        }
+
+        function triggerEnd(win) {
+          if (gameOver) return;
+          gameOver = true;
+          vignetteEl.className = "screen-vignette";
+          hideAllOverlays();
+          endOverlay.classList.add("show");
+          if (win) {
+            const bonus = selectedDiff.id === "hard" ? 90 : selectedDiff.id === "medium" ? 60 : 35;
+            earnCoins(bonus);
+            soundEngine.playWin();
+            endTitleEl.textContent = "🎉 通关成功！完好豆腐！";
+            endDescEl.textContent = `挑战【${selectedChef.name}·${selectedDiff.name}·${selectedMap.name}】成功躲过全部 ${selectedDiff.target} 刀！本局获得 🪙 ${runCoinsEarned} 金币（含通关奖励 +${bonus}）。`;
+          } else {
+            const bonus = Math.floor(chef.slashCount * 1.2);
+            if (bonus > 0) earnCoins(bonus);
+            soundEngine.playLose();
+            endTitleEl.textContent = "💥 游戏失败：变成豆腐渣了！";
+            endDescEl.textContent = `豆腐在第 ${chef.slashCount} 刀下碎掉了。本局获得 🪙 ${runCoinsEarned} 金币，前往充值或商店可解锁更多技能！`;
+          }
+        }
+
+        function damageTofu(rawDmg) {
+          if (tofu.invuln > 0 || tofu.stealthTimer > 0 || gameOver) return;
+          if (tofu.shieldTimer > 0) {
+            tofu.shieldTimer = 0;
+            shieldMesh.visible = false;
+            soundEngine.playShield();
+            spawnShockRing(tofu.x, tofu.z, 0xfacc15, 0.6, 3.6, 0.35);
+            spawnParticles(tofu.x, BOARD_TOP_Y + 0.6, tofu.z, 14, 0xfacc15, 5.5, true);
+            tofu.invuln = 0.55;
+            return;
+          }
+          soundEngine.playHit();
+          const dmg = Math.round(rawDmg * selectedDiff.dmgMul);
+          tofu.hp = Math.max(0, tofu.hp - dmg);
+          tofu.invuln = 0.72;
+          tofu.flashTimer = 0.16;
+          tofu.sx = 1.45; tofu.sy = 0.6;
+          hitStopTimer = 0.05;
+
+          const ratio = 1 - tofu.hp / tofu.maxHp;
+          tofuMat.color.setRGB(1, 0.98 - ratio * 0.28, 0.95 - ratio * 0.5);
+          spawnParticles(tofu.x, BOARD_TOP_Y + 0.5, tofu.z, 18, 0xfff8e7, 6.0, false);
+          updateHud();
+
+          if (tofu.hp <= 0) {
+            spawnParticles(tofu.x, BOARD_TOP_Y + 0.5, tofu.z, 36, 0xf7f1e3, 7.2, false);
+            triggerEnd(false);
+          }
+        }
+
+        function getMoveInput() {
+          let kx = 0, kz = 0;
+          if (keys["ArrowLeft"] || keys["KeyA"]) kx -= 1;
+          if (keys["ArrowRight"] || keys["KeyD"]) kx += 1;
+          if (keys["ArrowUp"] || keys["KeyW"]) kz -= 1;
+          if (keys["ArrowDown"] || keys["KeyS"]) kz += 1;
+          let ix = (joyVec.x !== 0 || joyVec.y !== 0) ? joyVec.x : kx;
+          let iz = (joyVec.x !== 0 || joyVec.y !== 0) ? joyVec.y : kz;
+          const mag = Math.hypot(ix, iz);
+          if (mag > 1) { ix /= mag; iz /= mag; }
+          return { ix, iz };
+        }
+
+        // 默认技能：滑行闪避
+        function useDashSkill() {
+          if (inMenu || gameOver || tofu.dashCd > 0) return;
+          tofu.dashCd = tofu.dashMaxCd;
+          soundEngine.playSkill();
+          const { ix, iz } = getMoveInput();
+          let dx = ix, dz = iz;
+          if (Math.hypot(dx, dz) < 0.08) {
+            dx = Math.cos(chef.aimAngle + Math.PI / 2);
+            dz = Math.sin(chef.aimAngle + Math.PI / 2);
+          }
+          const len = Math.hypot(dx, dz) || 1;
+          tofu.vx = (dx / len) * tofu.baseSpeed * 2.75;
+          tofu.vz = (dz / len) * tofu.baseSpeed * 2.75;
+          tofu.dashTimer = 0.16;
+          tofu.invuln = Math.max(tofu.invuln, 0.24);
+          tofu.sx = 1.35; tofu.sy = 0.68;
+          spawnParticles(tofu.x, BOARD_TOP_Y + 0.3, tofu.z, 10, 0xe0f2fe, 3.8, true);
+          updateHud();
+        }
+
+        // 商店解锁并装备的技能
+        function useEquippedExtraSkill() {
+          if (inMenu || gameOver || !equippedExtraId || tofu.extraCd > 0) return;
+          const s = SKILLS.find((item) => item.id === equippedExtraId && item.id !== "dash");
+          if (!s || !unlockedIds.includes(s.id)) return;
+
+          tofu.extraCd = tofu.extraMaxCd;
+          const { ix, iz } = getMoveInput();
+          let dx = ix, dz = iz;
+          if (Math.hypot(dx, dz) < 0.08) {
+            dx = Math.cos(chef.aimAngle + Math.PI / 2);
+            dz = Math.sin(chef.aimAngle + Math.PI / 2);
+          }
+          const len = Math.hypot(dx, dz) || 1;
+          dx /= len; dz /= len;
+
+          if (s.id === "shield") {
+            soundEngine.playShield();
+            tofu.shieldTimer = 2.5;
+            shieldMesh.visible = true;
+            spawnShockRing(tofu.x, tofu.z, 0xfacc15, 0.4, 2.2, 0.3);
+          } else if (s.id === "slow") {
+            soundEngine.playSkill();
+            tofu.slowWorldTimer = 2.5;
+            vignetteEl.className = "screen-vignette slow";
+            spawnShockRing(tofu.x, tofu.z, 0x818cf8, 0.6, 12.0, 0.55);
+          } else if (s.id === "blink") {
+            soundEngine.playSkill();
+            spawnParticles(tofu.x, BOARD_TOP_Y + 0.5, tofu.z, 14, 0x38bdf8, 4.5, true);
+            tofu.x += dx * 4.6;
+            tofu.z += dz * 4.6;
+            tofu.invuln = Math.max(tofu.invuln, 0.3);
+            spawnParticles(tofu.x, BOARD_TOP_Y + 0.5, tofu.z, 14, 0xfef08a, 4.5, true);
+          } else if (s.id === "heal") {
+            soundEngine.playHeal();
+            tofu.hp = Math.min(tofu.maxHp, tofu.hp + 25);
+            spawnShockRing(tofu.x, tofu.z, 0x4ade80, 0.4, 3.0, 0.4);
+            spawnParticles(tofu.x, BOARD_TOP_Y + 0.5, tofu.z, 16, 0x86efac, 4.2, false);
+          } else if (s.id === "repel") {
+            soundEngine.playSlam();
+            spawnShockRing(tofu.x, tofu.z, 0xffffff, 0.5, 4.8, 0.35);
+            for (let i = swordWaves.length - 1; i >= 0; i--) {
+              const w = swordWaves[i];
+              if (Math.hypot(w.group.position.x - tofu.x, w.group.position.z - tofu.z) <= 4.8) {
+                spawnParticles(w.group.position.x, BOARD_TOP_Y + 0.4, w.group.position.z, 10, 0xffffff, 5.2, true);
+                scene.remove(w.group);
+                swordWaves.splice(i, 1);
+              }
+            }
+          } else if (s.id === "stealth") {
+            soundEngine.playSkill();
+            tofu.stealthTimer = 2.0;
+            spawnParticles(tofu.x, BOARD_TOP_Y + 0.5, tofu.z, 14, 0xcbd5e1, 3.6, false);
+          } else if (s.id === "haste") {
+            soundEngine.playSkill();
+            tofu.hasteTimer = 3.0;
+            spawnShockRing(tofu.x, tofu.z, 0xf59e0b, 0.4, 2.4, 0.32);
+          } else if (s.id === "mini") {
+            soundEngine.playSkill();
+            tofu.miniTimer = 3.5;
+            spawnShockRing(tofu.x, tofu.z, 0x67e8f9, 0.4, 2.2, 0.3);
+          } else if (s.id === "knock") {
+            soundEngine.playSlam();
+            const kdx = chef.x - tofu.x, kdz = chef.z - tofu.z;
+            const kd = Math.hypot(kdx, kdz) || 1;
+            chef.x += (kdx / kd) * 5.0;
+            chef.z += (kdz / kd) * 5.0;
+            chef.stunTimer = 1.0;
+            chef.y = 0;
+            spawnShockRing(tofu.x, tofu.z, 0xfef08a, 0.6, 5.5, 0.4);
+            spawnParticles(chef.x, BOARD_TOP_Y + 1.8, chef.z, 16, 0xfef08a, 5.0, true);
+          }
+          updateHud();
+        }
+
+        function updateTofu(dt) {
+          if (tofu.invuln > 0) tofu.invuln = Math.max(0, tofu.invuln - dt);
+          if (tofu.dashCd > 0) tofu.dashCd = Math.max(0, tofu.dashCd - dt);
+          if (tofu.extraCd > 0) tofu.extraCd = Math.max(0, tofu.extraCd - dt);
+          if (tofu.shieldTimer > 0) {
+            tofu.shieldTimer = Math.max(0, tofu.shieldTimer - dt);
+            shieldMesh.visible = tofu.shieldTimer > 0;
+            shieldMesh.rotation.y += dt * 3;
+          }
+          if (tofu.slowWorldTimer > 0) {
+            tofu.slowWorldTimer = Math.max(0, tofu.slowWorldTimer - dt);
+            if (tofu.slowWorldTimer <= 0) {
+              vignetteEl.className = chef.isRage ? "screen-vignette rage" : "screen-vignette";
+            }
+          }
+          if (tofu.stealthTimer > 0) tofu.stealthTimer = Math.max(0, tofu.stealthTimer - dt);
+          if (tofu.hasteTimer > 0) {
+            tofu.hasteTimer = Math.max(0, tofu.hasteTimer - dt);
+            if (Math.random() < 0.35) spawnParticles(tofu.x, BOARD_TOP_Y + 0.15, tofu.z, 1, 0xfbbf24, 1.5, true);
+          }
+          if (tofu.miniTimer > 0) tofu.miniTimer = Math.max(0, tofu.miniTimer - dt);
+          if (tofu.flashTimer > 0) {
+            tofu.flashTimer = Math.max(0, tofu.flashTimer - dt);
+            tofuMat.emissive.setHex(tofu.flashTimer > 0 ? 0xff4444 : 0x000000);
+          }
+
+          const { ix, iz } = getMoveInput();
+          let speedMul = 1.0;
+          if (tofu.hasteTimer > 0) speedMul *= 1.65;
+          if (tofu.miniTimer > 0) speedMul *= 1.2;
+
+          if (tofu.dashTimer > 0) {
+            tofu.dashTimer -= dt;
+          } else {
+            tofu.vx = ix * tofu.baseSpeed * speedMul;
+            tofu.vz = iz * tofu.baseSpeed * speedMul;
+          }
+
+          tofu.x += tofu.vx * dt;
+          tofu.z += tofu.vz * dt;
+          const limX = BOARD_W / 2 - 0.9;
+          const limZ = BOARD_D / 2 - 0.9;
+          tofu.x = Math.max(-limX, Math.min(limX, tofu.x));
+          tofu.z = Math.max(-limZ, Math.min(limZ, tofu.z));
+
+          const moving = Math.hypot(tofu.vx, tofu.vz) > 0.35;
+          tofu.wobble += dt * (moving ? 15 : 4.5);
+          const sx = moving ? 1 + Math.sin(tofu.wobble) * 0.08 : 1;
+          const sy = moving ? 1 - Math.sin(tofu.wobble) * 0.08 : 1;
+          tofu.sx += (sx - tofu.sx) * Math.min(1, dt * 14);
+          tofu.sy += (sy - tofu.sy) * Math.min(1, dt * 14);
+
+          const sizeScale = tofu.miniTimer > 0 ? 0.55 : 1.0;
+          tofuGroup.scale.setScalar(sizeScale);
+          tofuGroup.position.set(tofu.x, BOARD_TOP_Y + (tofuSize * 0.82 * tofu.sy * sizeScale) / 2, tofu.z);
+          tofuMesh.scale.set(tofu.sx, tofu.sy, 1 / Math.sqrt(tofu.sx));
+
+          tofuMat.opacity = tofu.stealthTimer > 0 ? 0.38 : 1.0;
+          tofuGroup.visible = !(tofu.invuln > 0 && tofu.stealthTimer <= 0 && Math.floor(tofu.invuln * 18) % 2 === 0);
+        }
+
+        function checkRage() {
+          const hpLow = tofu.hp <= 45;
+          const slashReached = chef.slashCount >= Math.floor(selectedDiff.target * selectedDiff.rageAt);
+          if (!chef.isRage && (slashReached || hpLow)) {
+            chef.isRage = true;
+            soundEngine.playRage();
+            if (tofu.slowWorldTimer <= 0) vignetteEl.className = "screen-vignette rage";
+          }
+        }
+
+        // 厨师状态机（斜砍/直砍/交叉/环状剑气；无地面警告线，无厨师释放技能文字提示）
+        function updateChef(dt) {
+          if (gameOver) return;
+          const wdt = tofu.slowWorldTimer > 0 ? dt * 0.3 : dt;
+          const rageMul = chef.isRage ? 1.25 : 1.0;
+          const cSpeedMul = selectedChef.speedMul;
+          const cWaveMul = selectedChef.waveMul;
+          const cWindMul = selectedChef.windupMul;
+
+          if (chef.isRage && (chef.rageP -= dt) <= 0) {
+            chef.rageP = 0.07;
+            spawnParticles(chef.x + (Math.random() - 0.5) * 0.9, BOARD_TOP_Y + 2.4, chef.z + (Math.random() - 0.5) * 0.9, 1, Math.random() > 0.4 ? 0xef4444 : 0xf97316, 1.5, true);
+          }
+
+          if (chef.stunTimer > 0) {
+            chef.stunTimer = Math.max(0, chef.stunTimer - dt);
+            chefGroup.position.set(chef.x, BOARD_TOP_Y, chef.z);
+            return;
+          }
+
+          chef.timer -= wdt;
+          const dx = tofu.x - chef.x;
+          const dz = tofu.z - chef.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          const ang = tofu.stealthTimer > 0 ? chef.aimAngle : Math.atan2(dz, dx);
+
+          const waveSpd = 11.4 * selectedDiff.waveMul * cWaveMul * (chef.isRage ? 1.16 : 1.0);
+          const sx = chef.x + Math.cos(chef.aimAngle) * 1.1;
+          const sz = chef.z + Math.sin(chef.aimAngle) * 1.1;
+
+          if (chef.state === "patrol") {
+            chef.aimAngle = ang;
+            chef.x += (dx / dist) * 3.5 * selectedDiff.speedMul * cSpeedMul * rageMul * wdt;
+            chef.z += (dz / dist) * 3.5 * selectedDiff.speedMul * cSpeedMul * rageMul * wdt;
+            chef.y = 0;
+            handKnife.rotation.set(0, 0, 0);
+
+            if (chef.timer <= 0) {
+              const pool = selectedChef.skills;
+              const picked = pool[Math.floor(Math.random() * pool.length)];
+              if (chef.isRage && (picked === "cross" || Math.random() < 0.24)) {
+                chef.state = "xslash_windup";
+                chef.timer = 0.62 * selectedDiff.windupMul * cWindMul;
+              } else if (picked === "ring") {
+                chef.state = "ring_windup";
+                chef.timer = 0.56 * selectedDiff.windupMul * cWindMul / rageMul;
+              } else if (picked === "vert") {
+                chef.state = "vert_windup";
+                chef.timer = 0.48 * selectedDiff.windupMul * cWindMul / rageMul;
+              } else if (picked === "diag") {
+                chef.state = "diag_windup";
+                chef.timer = 0.54 * selectedDiff.windupMul * cWindMul / rageMul;
+              } else if (picked === "triple") {
+                chef.state = "triple_windup";
+                chef.timer = 0.58 * selectedDiff.windupMul * cWindMul;
+              } else {
+                chef.state = "windup";
+                chef.timer = 0.52 * selectedDiff.windupMul * cWindMul / rageMul;
+              }
+            }
+          } else if (chef.state === "windup" || chef.state === "triple_windup") {
+            chef.aimAngle = ang;
+            handKnife.rotation.set(-0.85, 0.35, -0.3);
+            if (chef.timer <= 0) {
+              handKnife.rotation.set(0.65, -0.4, 0.2);
+              soundEngine.playSlash();
+              chef.slashCount++;
+              if (chef.state === "triple_windup") {
+                [-0.36, 0, 0.36].forEach((o) => spawnSwordWave(sx, sz, chef.aimAngle + o, waveSpd, chef.isRage, 22, "arc"));
+              } else {
+                spawnSwordWave(sx, sz, chef.aimAngle, waveSpd, chef.isRage, 22, "arc");
+              }
+              checkRage();
+              chef.state = "slash";
+              chef.timer = 0.22;
+            }
+          } else if (chef.state === "ring_windup") {
+            chef.aimAngle = ang;
+            handKnife.rotation.set(-0.9, 0.8, 0.4);
+            if (chef.timer <= 0) {
+              handKnife.rotation.set(0.7, -0.8, -0.3);
+              soundEngine.playSlash();
+              chef.slashCount++;
+              const count = chef.isRage ? 8 : 6;
+              for (let k = 0; k < count; k++) {
+                const a = chef.aimAngle + (k / count) * Math.PI * 2;
+                spawnSwordWave(chef.x + Math.cos(a) * 1.0, chef.z + Math.sin(a) * 1.0, a, waveSpd * 1.05, true, 23, "arc");
+              }
+              spawnShockRing(chef.x, chef.z, 0xf97316, 0.5, 4.4, 0.35);
+              checkRage();
+              chef.state = "slash";
+              chef.timer = 0.24;
+            }
+          } else if (chef.state === "vert_windup") {
+            chef.aimAngle = ang;
+            handKnife.rotation.set(-1.35, 0.2, 0);
+            if (chef.timer <= 0) {
+              handKnife.rotation.set(1.1, -0.2, 0);
+              soundEngine.playVertSlash();
+              chef.slashCount++;
+              spawnSwordWave(sx, sz, chef.aimAngle, waveSpd * 1.45, chef.isRage, 25, "vert");
+              if (chef.isRage) spawnSwordWave(sx, sz, chef.aimAngle + 0.14, waveSpd * 1.32, true, 22, "vert");
+              checkRage();
+              chef.state = "slash";
+              chef.timer = 0.22;
+            }
+          } else if (chef.state === "diag_windup") {
+            chef.aimAngle = ang;
+            handKnife.rotation.set(-1.1, 0.6, 0.75);
+            if (chef.timer <= 0) {
+              handKnife.rotation.set(0.8, -0.5, -0.65);
+              soundEngine.playDiagSlash();
+              chef.slashCount++;
+              spawnSwordWave(sx, sz, chef.aimAngle - 0.14, waveSpd * 1.16, chef.isRage, 23, "diag", 0.65);
+              if (chef.isRage) {
+                spawnSwordWave(sx, sz, chef.aimAngle + 0.14, waveSpd * 1.16, true, 23, "diag", -0.65);
+              }
+              checkRage();
+              chef.state = "slash";
+              chef.timer = 0.22;
+            }
+          } else if (chef.state === "xslash_windup") {
+            handKnife.rotation.set(-1.1, 0, 0.7);
+            if (chef.timer <= 0) {
+              soundEngine.playDiagSlash();
+              chef.slashCount++;
+              [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75].forEach((a) => {
+                spawnSwordWave(chef.x + Math.cos(a) * 0.8, chef.z + Math.sin(a) * 0.8, a, waveSpd * 1.05, true, 24, "diag", 0.55);
+              });
+              checkRage();
+              chef.state = "slash";
+              chef.timer = 0.25;
+            }
+          } else if (chef.state === "slash") {
+            if (chef.timer <= 0) {
+              handKnife.rotation.set(0, 0, 0);
+              if (chef.slashCount >= selectedDiff.target) {
+                triggerEnd(true);
+                return;
+              }
+              earnCoins(selectedDiff.id === "hard" ? 5 : selectedDiff.id === "medium" ? 4 : 3);
+              if (chef.slashCount % (chef.isRage ? 7 : 5) === 0) {
+                chef.state = "put_down";
+                chef.timer = 0.34;
+                soundEngine.playPutDown();
+              } else {
+                chef.state = "patrol";
+                chef.timer = (chef.isRage ? 0.5 : 0.72) * selectedDiff.windupMul * cWindMul;
+              }
+            }
+          } else if (chef.state === "put_down") {
+            if (chef.timer <= 0) {
+              chef.knifeOnBoard = true;
+              handKnife.visible = false;
+              boardKnife.visible = true;
+              boardKnife.position.set(sx, BOARD_TOP_Y + 0.12, sz);
+              boardKnife.rotation.set(Math.PI / 2, chef.aimAngle, 0);
+              chef.state = "resting";
+              chef.timer = chef.isRage ? 0.65 : 1.0;
+            }
+          } else if (chef.state === "resting") {
+            chef.aimAngle = ang;
+            if (chef.timer <= 0) {
+              chef.state = "pick_up";
+              chef.timer = 0.38;
+              soundEngine.playPickUp();
+            }
+          } else if (chef.state === "pick_up") {
+            const kdx = boardKnife.position.x - chef.x;
+            const kdz = boardKnife.position.z - chef.z;
+            const kd = Math.hypot(kdx, kdz) || 1;
+            chef.aimAngle = Math.atan2(kdz, kdx);
+            if (kd > 0.3) {
+              chef.x += (kdx / kd) * 5.8 * wdt;
+              chef.z += (kdz / kd) * 5.8 * wdt;
+            }
+            if (chef.timer <= 0) {
+              chef.knifeOnBoard = false;
+              boardKnife.visible = false;
+              handKnife.visible = true;
+              chef.state = "patrol";
+              chef.timer = 0.35;
+            }
+          }
+
+          const limX = BOARD_W / 2 - 1.1;
+          const limZ = BOARD_D / 2 - 1.1;
+          chef.x = Math.max(-limX, Math.min(limX, chef.x));
+          chef.z = Math.max(-limZ, Math.min(limZ, chef.z));
+          chefGroup.position.set(chef.x, BOARD_TOP_Y + chef.y, chef.z);
+          chefGroup.rotation.y = -chef.aimAngle + Math.PI / 2;
+        }
+
+        function updateWavesAndFx(dt) {
+          const wdt = tofu.slowWorldTimer > 0 ? dt * 0.3 : dt;
+
+          for (let i = swordWaves.length - 1; i >= 0; i--) {
+            const w = swordWaves[i];
+            w.group.position.x += w.vx * wdt;
+            w.group.position.z += w.vz * wdt;
+            w.life -= wdt;
+            w.trailTimer -= dt;
+            if (w.trailTimer <= 0) {
+              w.trailTimer = 0.04;
+              spawnParticles(w.group.position.x, BOARD_TOP_Y + 0.35, w.group.position.z, 2, w.colorHex, 2.2, true);
+            }
+            const hitDist = tofu.miniTimer > 0 ? 0.9 : 1.25;
+            if (!w.hitDone && Math.hypot(w.group.position.x - tofu.x, w.group.position.z - tofu.z) < hitDist) {
+              w.hitDone = true;
+              damageTofu(w.dmg);
+            }
+            if (w.life <= 0 || Math.abs(w.group.position.x) > BOARD_W / 2 + 0.6 || Math.abs(w.group.position.z) > BOARD_D / 2 + 0.6) {
+              spawnParticles(w.group.position.x, BOARD_TOP_Y + 0.3, w.group.position.z, 6, w.colorHex, 3.8, true);
+              scene.remove(w.group);
+              swordWaves.splice(i, 1);
+            }
+          }
+
+          for (let i = shockRings.length - 1; i >= 0; i--) {
+            const r = shockRings[i];
+            r.life -= dt;
+            const p = 1 - Math.max(0, r.life / r.maxLife);
+            r.mesh.scale.setScalar(r.startR + (r.maxR - r.startR) * p);
+            r.mesh.material.opacity = (1 - p) * 0.9;
+            if (r.life <= 0) {
+              scene.remove(r.mesh);
+              shockRings.splice(i, 1);
+            }
+          }
+
+          for (let i = fxParticles.length - 1; i >= 0; i--) {
+            const p = fxParticles[i];
+            p.vy -= p.gravity * dt;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y += p.vy * dt;
+            p.mesh.position.z += p.vz * dt;
+            if (p.mesh.position.y < BOARD_TOP_Y + 0.08) {
+              p.mesh.position.y = BOARD_TOP_Y + 0.08;
+              p.vy *= -0.35;
+            }
+            p.life -= dt;
+            p.mesh.scale.setScalar(Math.max(0.05, p.life * 2.2));
+            if (p.life <= 0) {
+              scene.remove(p.mesh);
+              fxParticles.splice(i, 1);
+            }
+          }
+
+          if (!inMenu && !gameOver) {
+            coinSpawnTimer -= dt;
+            if (coinSpawnTimer <= 0 && boardCoins.length < 4) {
+              coinSpawnTimer = 3.0;
+              spawnBoardCoin();
+            }
+          }
+          for (let i = boardCoins.length - 1; i >= 0; i--) {
+            const c = boardCoins[i];
+            c.life -= dt;
+            c.phase += dt * 3.8;
+            c.mesh.rotation.y += dt * 3.4;
+            c.mesh.position.y = BOARD_TOP_Y + 0.62 + Math.sin(c.phase) * 0.14;
+            if (!inMenu && !gameOver && Math.hypot(c.x - tofu.x, c.z - tofu.z) < 1.25) {
+              earnCoins(15);
+              soundEngine.playCoin();
+              spawnParticles(c.x, BOARD_TOP_Y + 0.7, c.z, 12, 0xfde047, 4.5, true);
+              scene.remove(c.mesh);
+              boardCoins.splice(i, 1);
+              continue;
+            }
+            if (c.life <= 0) {
+              scene.remove(c.mesh);
+              boardCoins.splice(i, 1);
+            }
+          }
+
+          // 宽敞锁定豆腐视角（平滑跟随，零镜头晃动）
+          const zPreset = ZOOM_PRESETS[zoomLevelIndex];
+          camera.fov += (zPreset.fov - camera.fov) * Math.min(1, dt * 8);
+          camera.updateProjectionMatrix();
+          currentCamOffset.lerp(zPreset.offset, Math.min(1, dt * 8));
+
+          const desiredTarget = new THREE.Vector3(tofu.x, BOARD_TOP_Y + 0.5, tofu.z);
+          camLookTarget.lerp(desiredTarget, Math.min(1, dt * 8.5));
+          const desiredCam = camLookTarget.clone().add(currentCamOffset);
+          currentCamPos.lerp(desiredCam, Math.min(1, dt * 7.5));
+          camera.position.copy(currentCamPos);
+          camera.lookAt(camLookTarget);
+        }
+
+        // 触控摇杆与键盘控制绑定
+        const joyBase = document.getElementById("joyBase");
+        const joyStick = document.getElementById("joyStick");
+        let activeJoyId = null;
+        const maxR = 38;
+
+        function updateJoy(cx, cy) {
+          const rect = joyBase.getBoundingClientRect();
+          let dx = cx - (rect.left + rect.width / 2);
+          let dy = cy - (rect.top + rect.height / 2);
+          const d = Math.hypot(dx, dy);
+          if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+          joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+          joyVec.x = dx / maxR;
+          joyVec.y = dy / maxR;
+        }
+
+        joyBase.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          soundEngine.ensureCtx();
+          activeJoyId = e.changedTouches[0].identifier;
+          updateJoy(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }, { passive: false });
+        joyBase.addEventListener("touchmove", (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) if (t.identifier === activeJoyId) updateJoy(t.clientX, t.clientY);
+        }, { passive: false });
+        function endJoy(e) {
+          for (const t of e.changedTouches) {
+            if (t.identifier === activeJoyId) {
+              activeJoyId = null;
+              joyVec.x = 0; joyVec.y = 0;
+              joyStick.style.transform = "translate(0px, 0px)";
+            }
+          }
+        }
+        joyBase.addEventListener("touchend", endJoy);
+        joyBase.addEventListener("touchcancel", endJoy);
+
+        dashSkillBtn.addEventListener("touchstart", (e) => { e.preventDefault(); useDashSkill(); }, { passive: false });
+        dashSkillBtn.addEventListener("mousedown", (e) => { e.preventDefault(); useDashSkill(); });
+        extraSkillBtn.addEventListener("touchstart", (e) => { e.preventDefault(); useEquippedExtraSkill(); }, { passive: false });
+        extraSkillBtn.addEventListener("mousedown", (e) => { e.preventDefault(); useEquippedExtraSkill(); });
+
+        window.addEventListener("keydown", (e) => {
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+          keys[e.code] = true;
+          if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") useDashSkill();
+          if (e.code === "KeyQ" || e.code === "KeyE" || e.code === "KeyF") useEquippedExtraSkill();
+          if (e.code === "KeyV") {
+            zoomLevelIndex = (zoomLevelIndex + 1) % ZOOM_PRESETS.length;
+            updateHud();
+          }
+        });
+        window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+        window.addEventListener("wheel", (e) => {
+          if (inMenu) return;
+          if (e.deltaY > 15 && zoomLevelIndex < ZOOM_PRESETS.length - 1) {
+            zoomLevelIndex++;
+            updateHud();
+          } else if (e.deltaY < -15 && zoomLevelIndex > 0) {
+            zoomLevelIndex--;
+            updateHud();
+          }
+        }, { passive: true });
+
+        function enterGameplayFromMenu() {
+          soundEngine.ensureCtx();
+          inMenu = false;
+          hideAllOverlays();
+          hud.style.display = "flex";
+          touchUi.style.display = "block";
+          resetGame();
+        }
+
+        if (skipRuleCheckbox) {
+          skipRuleCheckbox.checked = skipRuleAuto;
+          skipRuleCheckbox.addEventListener("change", () => {
+            skipRuleAuto = !!skipRuleCheckbox.checked;
+            persistRulePref();
+          });
+        }
+
+        document.getElementById("toSelectBtn").addEventListener("click", () => {
+          soundEngine.ensureCtx();
+          soundEngine.playPickUp();
+          openSelectionPage();
+        });
+        document.getElementById("ruleToTopupBtn").addEventListener("click", openCoinShopPage);
+        document.getElementById("menuRuleBtn").addEventListener("click", openRulePage);
+        document.getElementById("hudRuleBtn").addEventListener("click", openRulePage);
+        document.getElementById("menuTopupBtn").addEventListener("click", openCoinShopPage);
+        document.getElementById("hudTopupBtn").addEventListener("click", openCoinShopPage);
+        document.getElementById("endTopupBtn").addEventListener("click", openCoinShopPage);
+        document.getElementById("topupBackRuleBtn").addEventListener("click", openRulePage);
+        document.getElementById("topupBackSelectBtn").addEventListener("click", openSelectionPage);
+
+        const startGameBtn = document.getElementById("startGameBtn");
+        startGameBtn.addEventListener("click", enterGameplayFromMenu);
+        startGameBtn.addEventListener("touchend", (e) => {
+          e.preventDefault();
+          enterGameplayFromMenu();
+        }, { passive: false });
+
+        document.getElementById("zoomBtn").addEventListener("click", () => {
+          zoomLevelIndex = (zoomLevelIndex + 1) % ZOOM_PRESETS.length;
+          updateHud();
+        });
+        document.getElementById("menuBtn").addEventListener("click", openSelectionPage);
+        document.getElementById("endMenuBtn").addEventListener("click", openSelectionPage);
+        document.getElementById("restartBtn").addEventListener("click", () => {
+          if (inMenu) enterGameplayFromMenu();
+          else resetGame();
+        });
+        document.getElementById("overlayRestartBtn").addEventListener("click", () => {
+          endOverlay.classList.remove("show");
+          if (inMenu) enterGameplayFromMenu();
+          else resetGame();
+        });
+        soundBtn.addEventListener("click", () => {
+          soundEngine.enabled = !soundEngine.enabled;
+          soundBtn.textContent = soundEngine.enabled ? "音效：开" : "音效：关";
+          if (soundEngine.enabled) soundEngine.ensureCtx();
+        });
+
+        window.addEventListener("resize", () => {
+          const w = Math.max(1, app.clientWidth);
+          const h = Math.max(1, app.clientHeight);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        });
+
+        let last = performance.now();
+        function animate(now) {
+          try {
+            const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+            last = now;
+            if (!inMenu && !gameOver) {
+              if (hitStopTimer > 0) {
+                hitStopTimer = Math.max(0, hitStopTimer - dt);
+                updateWavesAndFx(dt * 0.25);
+              } else {
+                updateTofu(dt);
+                updateChef(dt);
+                updateChefExpression(now * 0.001);
+                updateWavesAndFx(dt);
+              }
+              updateHud();
+            } else {
+              updateChefExpression(now * 0.001);
+              updateWavesAndFx(dt);
+            }
+            renderer.render(scene, camera);
+          } catch (err) {
+            console.error("渲染循环异常：", err);
+          }
+          requestAnimationFrame(animate);
+        }
+
+        applyChefAppearance(selectedChef);
+        applyMapTheme(selectedMap);
+        bindMenuAndShopEvents();
+        renderSelectionMenu();
+        renderCoinShop();
+
+        if (skipRuleAuto) {
+          openSelectionPage();
+        } else {
+          openRulePage();
+        }
+
+        requestAnimationFrame(animate);
+      } catch (initErr) {
+        console.error("游戏初始化失败：", initErr);
+      }
+    })();
+  </script>
+</body>
+</html>
